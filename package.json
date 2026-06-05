@@ -13,6 +13,8 @@
     "dev:web": "npm run dev -w @pfe/web",
     "dev:desktop": "wait-on tcp:127.0.0.1:5173 && npm run dev -w @pfe/desktop",
     "build": "npm run build -w @pfe/web && npm run build -w @pfe/api && npm run build -w @pfe/desktop",
+    "test": "npm run test -w @pfe/api",
+    "package:exe": "npm run build -w @pfe/web && npm run package:win -w @pfe/desktop",
     "db:generate": "npm run db:generate -w @pfe/api",
     "db:migrate": "npm run db:migrate -w @pfe/api",
     "db:seed": "npm run db:seed -w @pfe/api",
