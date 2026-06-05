@@ -1,7 +1,3 @@
-// Schéma Prisma — PFE Gestion d'Entreprise
-// Provider PostgreSQL (Neon en dev cloud, puis PostgreSQL local : seule DATABASE_URL change).
-// Phase 0 : modèle minimal Role + User. Les autres modules (GED, Tâches, RH) viendront ensuite.
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,7 +7,8 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Rôles RBAC de l'application.
+// ─── RBAC ────────────────────────────────────────────────────────────────────
+
 enum RoleName {
   ADMIN
   RH
@@ -19,14 +16,12 @@ enum RoleName {
   EMPLOYE
 }
 
-/// Rôle (table de référence reliée aux utilisateurs).
 model Role {
   id    Int      @id @default(autoincrement())
   name  RoleName @unique
   users User[]
 }
 
-/// Compte utilisateur.
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -38,5 +33,78 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  uploadedDocuments Document[]        @relation("UploadedBy")
+  documentVersions  DocumentVersion[] @relation("VersionUploadedBy")
+
   @@index([roleId])
+}
+
+// ─── GED ─────────────────────────────────────────────────────────────────────
+
+/// Catégorie de classement des documents.
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  color     String     @default("#3B82F6")
+  documents Document[]
+}
+
+/// Tag libre pouvant être attaché à plusieurs documents.
+model Tag {
+  id        Int           @id @default(autoincrement())
+  name      String        @unique
+  color     String        @default("#6B7280")
+  documents DocumentTag[]
+}
+
+/// Table de jointure Document ↔ Tag.
+model DocumentTag {
+  documentId String
+  tagId      Int
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, tagId])
+}
+
+/// Document principal (métadonnées). Le fichier physique est dans /uploads.
+model Document {
+  id           String    @id @default(cuid())
+  title        String
+  description  String?
+  filename     String    // nom du fichier stocké sur le disque
+  originalName String    // nom original fourni par l'utilisateur
+  mimeType     String
+  size         Int       // octets
+  categoryId   Int?
+  category     Category? @relation(fields: [categoryId], references: [id])
+  uploadedById String
+  uploadedBy   User      @relation("UploadedBy", fields: [uploadedById], references: [id])
+  isArchived   Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  versions DocumentVersion[]
+  tags     DocumentTag[]
+
+  @@index([categoryId])
+  @@index([uploadedById])
+  @@index([isArchived])
+}
+
+/// Version successive d'un document (historique).
+model DocumentVersion {
+  id           Int      @id @default(autoincrement())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  filename     String
+  originalName String
+  size         Int
+  uploadedById String
+  uploadedBy   User     @relation("VersionUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
 }
