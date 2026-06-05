@@ -8,6 +8,7 @@ import {
 import { api } from '../lib/api';
 import { formatSize, mimeIcon, isPreviewable } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
+import AiAnalysisPanel from '../components/ged/AiAnalysisPanel';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 
@@ -178,6 +179,7 @@ function DocumentCard({ doc, canManage, onPreview, onDelete }: {
   doc: Document; canManage: boolean;
   onPreview: () => void; onDelete: () => void;
 }) {
+  const [showAi, setShowAi] = useState(false);
   return (
     <div className="bg-white rounded-xl border border-slate-200 hover:border-blue-300 hover:shadow-md transition p-5 flex flex-col gap-3">
       <div className="flex items-start gap-3">
@@ -231,6 +233,9 @@ function DocumentCard({ doc, canManage, onPreview, onDelete }: {
           </button>
         )}
       </div>
+
+      {/* Panneau IA (toggle) */}
+      <AiAnalysisPanel documentId={doc.id} canRetrigger={canManage} />
     </div>
   );
 }

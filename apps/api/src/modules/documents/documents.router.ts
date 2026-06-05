@@ -4,6 +4,7 @@ import { upload } from '../../lib/storage.js';
 import {
   listDocuments, getDocument, uploadDocument, updateDocument,
   deleteDocument, downloadDocument, addVersion, listVersions,
+  getAnalysis, triggerAnalysis,
 } from './documents.controller.js';
 
 const router = Router();
@@ -18,5 +19,8 @@ router.delete('/:id',     deleteDocument);
 
 router.get('/:id/versions',              listVersions);
 router.post('/:id/versions', upload.single('file'), addVersion);
+
+router.get('/:id/analysis',  getAnalysis);
+router.post('/:id/analysis', triggerAnalysis);
 
 export default router;

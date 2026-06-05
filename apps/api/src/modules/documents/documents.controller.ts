@@ -4,6 +4,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { prisma } from '../../prisma.js';
 import { UPLOAD_DIR_PATH } from '../../lib/storage.js';
+import { analyzeDocumentAsync } from '../../services/ai/analyzeDocument.js';
 
 const docInclude = {
   category: true,
@@ -104,6 +105,9 @@ export async function uploadDocument(req: Request, res: Response): Promise<void>
   });
 
   res.status(201).json(formatDoc(doc));
+
+  // Analyse IA en arrière-plan — ne bloque pas la réponse HTTP.
+  analyzeDocumentAsync(doc.id);
 }
 
 // ── UPDATE ────────────────────────────────────────────────────────────────────
@@ -221,6 +225,27 @@ export async function addVersion(req: Request, res: Response): Promise<void> {
   });
 
   res.status(201).json(newVersion);
+}
+
+// ── ANALYSE IA ────────────────────────────────────────────────────────────────
+
+export async function getAnalysis(req: Request, res: Response): Promise<void> {
+  const analysis = await prisma.aiAnalysis.findUnique({
+    where: { documentId: req.params.id },
+  });
+  if (!analysis) {
+    res.status(404).json({ message: 'Aucune analyse disponible pour ce document.' });
+    return;
+  }
+  res.json(analysis);
+}
+
+export async function triggerAnalysis(req: Request, res: Response): Promise<void> {
+  const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+  if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
+
+  res.json({ message: 'Analyse lancée en arrière-plan.' });
+  analyzeDocumentAsync(req.params.id);
 }
 
 // ── HELPER ────────────────────────────────────────────────────────────────────
