@@ -1,0 +1,42 @@
+// Schéma Prisma — PFE Gestion d'Entreprise
+// Provider PostgreSQL (Neon en dev cloud, puis PostgreSQL local : seule DATABASE_URL change).
+// Phase 0 : modèle minimal Role + User. Les autres modules (GED, Tâches, RH) viendront ensuite.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Rôles RBAC de l'application.
+enum RoleName {
+  ADMIN
+  RH
+  MANAGER
+  EMPLOYE
+}
+
+/// Rôle (table de référence reliée aux utilisateurs).
+model Role {
+  id    Int      @id @default(autoincrement())
+  name  RoleName @unique
+  users User[]
+}
+
+/// Compte utilisateur.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  isActive     Boolean  @default(true)
+  roleId       Int
+  role         Role     @relation(fields: [roleId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([roleId])
+}
