@@ -35,6 +35,8 @@ model User {
 
   uploadedDocuments Document[]        @relation("UploadedBy")
   documentVersions  DocumentVersion[] @relation("VersionUploadedBy")
+  employee          Employee?         @relation("EmployeeUser")
+  approvedLeaves    LeaveRequest[]    @relation("LeaveApprover")
   managedProjects   Project[]         @relation("ProjectManager")
   projectMemberships ProjectMember[]  @relation("ProjectMemberships")
   assignedTasks     Task[]            @relation("TaskAssignee")
@@ -96,6 +98,117 @@ model Document {
   @@index([categoryId])
   @@index([uploadedById])
   @@index([isArchived])
+}
+
+// ─── RESSOURCES HUMAINES ────────────────────────────────────────────────────
+
+enum ContractType {
+  CDI
+  CDD
+  STAGE
+  FREELANCE
+  APPRENTISSAGE
+}
+
+enum LeaveType {
+  CONGE_PAYE
+  CONGE_SANS_SOLDE
+  MALADIE
+  MATERNITE
+  PATERNITE
+  AUTRE
+}
+
+enum LeaveStatus {
+  EN_ATTENTE
+  APPROUVE
+  REFUSE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  RETARD
+  DEMI_JOURNEE
+}
+
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  employees Employee[]
+  createdAt DateTime   @default(now())
+}
+
+model Employee {
+  id           String      @id @default(cuid())
+  userId       String      @unique
+  user         User        @relation("EmployeeUser", fields: [userId], references: [id])
+  departmentId Int?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  position     String
+  phone        String?
+  address      String?
+  birthDate    DateTime?
+  hireDate     DateTime    @default(now())
+  contracts    Contract[]
+  leaveRequests LeaveRequest[]
+  attendances  Attendance[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([departmentId])
+}
+
+model Contract {
+  id         Int          @id @default(autoincrement())
+  employeeId String
+  employee   Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type       ContractType
+  startDate  DateTime
+  endDate    DateTime?
+  salary     Float?
+  notes      String?
+  isActive   Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([employeeId])
+}
+
+model LeaveRequest {
+  id           Int         @id @default(autoincrement())
+  employeeId   String
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type         LeaveType
+  startDate    DateTime
+  endDate      DateTime
+  reason       String?
+  status       LeaveStatus @default(EN_ATTENTE)
+  approvedById String?
+  approvedBy   User?       @relation("LeaveApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+model Attendance {
+  id         Int              @id @default(autoincrement())
+  employeeId String
+  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime         @db.Date
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     AttendanceStatus @default(PRESENT)
+  notes      String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([employeeId])
+  @@index([date])
 }
 
 // ─── TÂCHES & PROJETS ────────────────────────────────────────────────────────

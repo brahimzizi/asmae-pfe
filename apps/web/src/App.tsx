@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import UsersPage from './pages/UsersPage';
 import GEDPage from './pages/GEDPage';
 import TasksPage from './pages/TasksPage';
+import HRPage from './pages/HRPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 
 export default function App() {
@@ -23,7 +24,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/documents" element={<GEDPage />} />
             <Route path="/tasks"     element={<TasksPage />} />
-            <Route path="/hr"        element={<PlaceholderPage title="Ressources Humaines" />} />
+            <Route path="/hr"        element={<HRPage />} />
             <Route path="/reports"   element={<PlaceholderPage title="Rapports et Statistiques" />} />
             <Route path="/users"     element={<UsersPage />} />
           </Route>

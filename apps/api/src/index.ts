@@ -10,6 +10,9 @@ import categoriesRouter from './modules/categories/categories.router.js';
 import tagsRouter       from './modules/tags/tags.router.js';
 import projectsRouter   from './modules/projects/projects.router.js';
 import tasksRouter      from './modules/tasks/tasks.router.js';
+import hrRouter         from './modules/hr/hr.router.js';
+import dashboardRouter  from './modules/dashboard/dashboard.router.js';
+import aiRouter         from './modules/ai/ai.router.js';
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 4000);
@@ -32,6 +35,9 @@ app.use('/api/categories', categoriesRouter);
 app.use('/api/tags',       tagsRouter);
 app.use('/api/projects',   projectsRouter);
 app.use('/api/tasks',      tasksRouter);
+app.use('/api/hr',         hrRouter);
+app.use('/api/dashboard',  dashboardRouter);
+app.use('/api/ai',         aiRouter);
 
 // Gestionnaire d'erreurs global (y compris erreurs multer).
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
