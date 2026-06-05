@@ -5,9 +5,11 @@ import path from 'node:path';
 import type { HealthResponse } from '@pfe/shared';
 import authRouter     from './modules/auth/auth.router.js';
 import usersRouter    from './modules/users/users.router.js';
-import documentsRouter from './modules/documents/documents.router.js';
+import documentsRouter  from './modules/documents/documents.router.js';
 import categoriesRouter from './modules/categories/categories.router.js';
-import tagsRouter     from './modules/tags/tags.router.js';
+import tagsRouter       from './modules/tags/tags.router.js';
+import projectsRouter   from './modules/projects/projects.router.js';
+import tasksRouter      from './modules/tasks/tasks.router.js';
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 4000);
@@ -28,6 +30,8 @@ app.use('/api/users',      usersRouter);
 app.use('/api/documents',  documentsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/tags',       tagsRouter);
+app.use('/api/projects',   projectsRouter);
+app.use('/api/tasks',      tasksRouter);
 
 // Gestionnaire d'erreurs global (y compris erreurs multer).
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
