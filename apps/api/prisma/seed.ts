@@ -1,48 +1,37 @@
 import 'dotenv/config';
 import { PrismaClient, RoleName } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
-
-/**
- * Hash temporaire (Phase 0). Remplacé par bcrypt en Phase 1 (auth).
- * NOTE : ne pas utiliser tel quel en production.
- */
-function tempHash(password: string): string {
-  return createHash('sha256').update(password).digest('hex');
-}
+const SALT_ROUNDS = 12;
 
 async function main() {
   // 1) Créer les 4 rôles RBAC.
   const roleNames = Object.values(RoleName);
   for (const name of roleNames) {
-    await prisma.role.upsert({
-      where: { name },
-      update: {},
-      create: { name },
-    });
+    await prisma.role.upsert({ where: { name }, update: {}, create: { name } });
   }
 
-  // 2) Créer un compte admin par défaut.
-  const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: RoleName.ADMIN } });
-  await prisma.user.upsert({
-    where: { email: 'admin@pfe.local' },
-    update: {},
-    create: {
-      email: 'admin@pfe.local',
-      fullName: 'Administrateur',
-      passwordHash: tempHash('admin123'),
-      roleId: adminRole.id,
-    },
-  });
+  // 2) Comptes de démonstration.
+  const seeds = [
+    { email: 'admin@pfe.local',   fullName: 'Administrateur',  role: RoleName.ADMIN,   password: 'admin123' },
+    { email: 'rh@pfe.local',      fullName: 'Responsable RH',  role: RoleName.RH,      password: 'rh123456' },
+    { email: 'manager@pfe.local', fullName: 'Chef de projet',  role: RoleName.MANAGER, password: 'manager1' },
+    { email: 'employe@pfe.local', fullName: 'Employé Test',    role: RoleName.EMPLOYE, password: 'employe1' },
+  ];
 
-  console.log('[seed] Rôles créés :', roleNames.join(', '));
-  console.log('[seed] Admin : admin@pfe.local / admin123');
+  for (const s of seeds) {
+    const roleRecord = await prisma.role.findUniqueOrThrow({ where: { name: s.role } });
+    const passwordHash = await bcrypt.hash(s.password, SALT_ROUNDS);
+    await prisma.user.upsert({
+      where: { email: s.email },
+      update: { passwordHash },
+      create: { email: s.email, fullName: s.fullName, passwordHash, roleId: roleRecord.id },
+    });
+    console.log(`[seed] ${s.role}: ${s.email} / ${s.password}`);
+  }
 }
 
 main()
-  .catch((e) => {
-    console.error('[seed] erreur :', e);
-    process.exit(1);
-  })
+  .catch((e) => { console.error('[seed] erreur :', e); process.exit(1); })
   .finally(() => prisma.$disconnect());
