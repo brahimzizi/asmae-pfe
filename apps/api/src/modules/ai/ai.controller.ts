@@ -185,9 +185,9 @@ export async function getInsights(_req: Request, res: Response): Promise<void> {
     insights.push({ type: 'info', title: 'Tout est à jour', description: 'Aucune anomalie détectée. Bonne gestion !' });
   }
 
-  // Optionnel : résumé IA si clé disponible
+  // Résumé IA uniquement avec Gemini (Ollama trop lent pour bloquer la réponse)
   let aiSummary: string | null = null;
-  if (process.env.GEMINI_API_KEY) {
+  if (process.env.AI_PROVIDER === 'gemini' && process.env.GEMINI_API_KEY) {
     try {
       const ai = getAIProvider();
       const prompt = `Tu es un assistant d'aide à la décision pour une entreprise.

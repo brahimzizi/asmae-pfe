@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   BarChart, Bar, PieChart, Pie, Cell, LineChart, Line,
@@ -9,7 +10,7 @@ import {
   AlertTriangle, Info, AlertCircle, CheckCircle2, Sparkles,
   Loader2, ChevronRight, Wand2, X,
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, apiAI } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -82,7 +83,7 @@ export default function DashboardPage() {
 
   const { data: insightsData, isLoading: insightsLoading } = useQuery<InsightsData>({
     queryKey: ['ai-insights'],
-    queryFn: async () => (await api.get('/api/ai/insights')).data,
+    queryFn: async () => (await apiAI.get('/api/ai/insights')).data,
     staleTime: 120_000,
     enabled: isAdmin,
   });
@@ -392,7 +393,7 @@ function AIGeneratorPanel() {
 
   const generateMut = useMutation({
     mutationFn: () =>
-      api.post('/api/ai/generate', {
+      apiAI.post('/api/ai/generate', {
         type,
         context: fields,
         customPrompt: type === 'custom' ? customPrompt : undefined,
@@ -482,8 +483,8 @@ function AIGeneratorPanel() {
               </button>
             </div>
           </div>
-          <div className="bg-slate-50 rounded-lg border border-slate-200 p-4 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap max-h-64 overflow-y-auto">
-            {result}
+          <div className="bg-slate-50 rounded-lg border border-slate-200 p-4 text-xs text-slate-700 leading-relaxed max-h-64 overflow-y-auto prose prose-sm max-w-none prose-headings:text-slate-800 prose-headings:font-semibold prose-p:text-slate-700 prose-li:text-slate-700 prose-strong:text-slate-800">
+            <ReactMarkdown>{result}</ReactMarkdown>
           </div>
         </div>
       )}

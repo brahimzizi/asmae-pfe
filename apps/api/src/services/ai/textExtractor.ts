@@ -1,7 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-// @ts-ignore — pdf-parse n'a pas de types parfaits mais fonctionne bien
-import pdfParse from 'pdf-parse';
+import { createRequire } from 'node:module';
+
+// pdf-parse est un module CommonJS — on l'importe via createRequire en contexte ESM
+const require = createRequire(import.meta.url);
+// pdf-parse/lib/pdf-parse.js évite le chargement du fichier de test qui casse en ESM
+const pdfParse: (buf: Buffer) => Promise<{ text: string }> = require('pdf-parse/lib/pdf-parse.js');
 
 /**
  * Extrait le texte brut d'un fichier selon son type MIME.

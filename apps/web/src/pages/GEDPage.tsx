@@ -12,6 +12,21 @@ import AiAnalysisPanel from '../components/ged/AiAnalysisPanel';
 
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 
+async function downloadDocument(id: string, filename: string) {
+  const { default: axios } = await import('axios');
+  const token = localStorage.getItem('token');
+  const res = await axios.get(`${API}/api/documents/${id}/download`, {
+    headers: { Authorization: `Bearer ${token}` },
+    responseType: 'blob',
+  });
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Category { id: number; name: string; color: string; _count?: { documents: number } }
@@ -221,12 +236,12 @@ function DocumentCard({ doc, canManage, onPreview, onDelete }: {
             <Eye size={13} /> Aperçu
           </button>
         )}
-        <a
-          href={`${API}/api/documents/${doc.id}/download`}
+        <button
+          onClick={() => downloadDocument(doc.id, doc.originalName)}
           className="flex-1 flex items-center justify-center gap-1 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition"
         >
           <Download size={13} /> Télécharger
-        </a>
+        </button>
         {canManage && (
           <button onClick={onDelete} className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg border border-slate-200 transition">
             <Trash2 size={13} />
@@ -391,12 +406,12 @@ function PreviewModal({ doc, onClose }: { doc: Document; onClose: () => void }) 
             <p className="text-xs text-slate-400">{doc.originalName} — {formatSize(doc.size)}</p>
           </div>
           <div className="flex items-center gap-2">
-            <a
-              href={`${API}/api/documents/${doc.id}/download`}
+            <button
+              onClick={() => downloadDocument(doc.id, doc.originalName)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition"
             >
               <Download size={14} /> Télécharger
-            </a>
+            </button>
             <button onClick={onClose} className="text-slate-400 hover:text-slate-600 ml-2"><X size={20} /></button>
           </div>
         </div>

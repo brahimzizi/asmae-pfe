@@ -5,21 +5,29 @@ export const api = axios.create({
   timeout: 10_000,
 });
 
-/** Injecte le JWT dans chaque requête si présent dans localStorage. */
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+// Instance dédiée aux appels IA (Ollama peut prendre 60s+)
+export const apiAI = axios.create({
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:4000',
+  timeout: 120_000,
 });
 
-/** Redirige vers /login si le serveur répond 401. */
-api.interceptors.response.use(
-  (r) => r,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  },
-);
+function addInterceptors(instance: typeof api) {
+  instance.interceptors.request.use((config) => {
+    const token = localStorage.getItem('token');
+    if (token) config.headers.Authorization = `Bearer ${token}`;
+    return config;
+  });
+  instance.interceptors.response.use(
+    (r) => r,
+    (error) => {
+      if (error.response?.status === 401) {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+      }
+      return Promise.reject(error);
+    },
+  );
+}
+
+addInterceptors(api);
+addInterceptors(apiAI);

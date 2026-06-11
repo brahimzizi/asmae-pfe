@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Sparkles, RefreshCw, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
-import { api } from '../../lib/api';
+import { api, apiAI } from '../../lib/api';
 import toast from 'react-hot-toast';
 
 interface AiAnalysis {
@@ -30,10 +30,16 @@ export default function AiAnalysisPanel({ documentId, canRetrigger }: Props) {
   });
 
   const triggerMut = useMutation({
-    mutationFn: () => api.post(`/api/documents/${documentId}/analysis`),
+    mutationFn: () => apiAI.post(`/api/documents/${documentId}/analysis`),
     onSuccess: () => {
-      toast.success('Analyse lancée — résultats disponibles dans quelques secondes');
-      setTimeout(() => qc.invalidateQueries({ queryKey: ['ai-analysis', documentId] }), 5000);
+      toast.success('Analyse lancée — résultats dans 15–30 secondes');
+      // Polling toutes les 8s pendant 90s max
+      let attempts = 0;
+      const poll = setInterval(() => {
+        attempts++;
+        qc.invalidateQueries({ queryKey: ['ai-analysis', documentId] });
+        if (attempts >= 11) clearInterval(poll);
+      }, 8000);
     },
     onError: () => toast.error('Erreur lors du déclenchement'),
   });

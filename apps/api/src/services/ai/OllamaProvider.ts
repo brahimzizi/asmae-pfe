@@ -26,21 +26,39 @@ export class OllamaProvider implements AIProvider {
   }
 
   async analyzeDocument(text: string, filename: string): Promise<AnalysisResult> {
-    const prompt = `Analyse ce document d'entreprise et réponds en JSON valide uniquement.\n\nFichier: ${filename}\nContenu:\n${text.slice(0, 4000)}\n\nJSON: {"summary":"...","suggestedCategory":"...","extractedFields":{},"confidence":0.8}`;
+    const prompt = `Tu es un assistant d'analyse documentaire pour une entreprise. Lis le document ci-dessous et produis UNIQUEMENT un objet JSON (pas de texte, pas de markdown).
+
+Fichier: ${filename}
+Contenu:
+${text.slice(0, 3000)}
+
+Règles:
+- "summary": résumé clair et détaillé en 3-4 phrases décrivant le contenu réel du document
+- "suggestedCategory": choisis parmi Contrats, Factures, RH, Rapports, Juridique, Technique, Autre
+- "extractedFields": objet avec les informations clés trouvées dans le document (ex: auteur, date, titre, sujet). Si rien à extraire, mets {}
+- "confidence": nombre entre 0 et 1 selon ta certitude
+
+Réponds uniquement avec ce JSON:
+{"summary":"...","suggestedCategory":"...","extractedFields":{},"confidence":0.8}`;
+
     const raw = await this.chat(prompt);
-    try {
-      const clean = raw.replace(/^```json?\n?/, '').replace(/\n?```$/, '').trim();
-      const parsed = JSON.parse(clean);
-      return {
-        summary: parsed.summary ?? 'Analyse indisponible',
-        suggestedCategory: parsed.suggestedCategory ?? null,
-        extractedFields: parsed.extractedFields ?? {},
-        confidence: Number(parsed.confidence ?? 0.6),
-        rawResponse: raw,
-      };
-    } catch {
-      return { summary: raw.slice(0, 400), suggestedCategory: null, extractedFields: {}, confidence: 0.3, rawResponse: raw };
+
+    // Extrait le premier objet JSON trouvé dans la réponse, même entouré de texte
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return {
+          summary: parsed.summary ?? 'Analyse indisponible',
+          suggestedCategory: parsed.suggestedCategory ?? null,
+          extractedFields: parsed.extractedFields ?? {},
+          confidence: Number(parsed.confidence ?? 0.7),
+          rawResponse: raw,
+        };
+      } catch { /* JSON malformé, fallback ci-dessous */ }
     }
+
+    return { summary: raw.slice(0, 400), suggestedCategory: null, extractedFields: {}, confidence: 0.3, rawResponse: raw };
   }
 
   async generate(prompt: string): Promise<string> {
