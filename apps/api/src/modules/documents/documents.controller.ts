@@ -11,26 +11,101 @@ const docInclude = {
   uploadedBy: { select: { id: true, fullName: true, email: true } },
   tags: { include: { tag: true } },
   versions: { orderBy: { versionNumber: 'desc' as const }, take: 1 },
+  permissions: true,
 } as const;
+
+// ── Access helpers ─────────────────────────────────────────────────────────────
+
+async function getUserAccessContext(userId: string) {
+  const [employee, projectMemberships] = await Promise.all([
+    prisma.employee.findUnique({ where: { userId }, select: { departmentId: true } }),
+    prisma.projectMember.findMany({ where: { userId }, select: { projectId: true } }),
+  ]);
+  return {
+    departmentId: employee?.departmentId != null ? String(employee.departmentId) : null,
+    projectIds: projectMemberships.map((pm) => pm.projectId),
+  };
+}
+
+function checkAccess(
+  doc: { uploadedById: string; visibility: string; permissions: Array<{ type: string; value: string }> },
+  userId: string,
+  role: string,
+  ctx: { departmentId: string | null; projectIds: string[] },
+): boolean {
+  if (doc.uploadedById === userId) return true;
+  if (doc.visibility === 'PRIVATE') return false; // nobody sees others' private docs
+  if (role === 'ADMIN' || role === 'RH') return true; // see all non-private
+  if (doc.visibility === 'PUBLIC') return true;
+  // RESTRICTED: check individual permissions
+  for (const perm of doc.permissions) {
+    if (perm.type === 'ROLE' && perm.value === role) return true;
+    if (perm.type === 'USER' && perm.value === userId) return true;
+    if (perm.type === 'DEPARTMENT' && ctx.departmentId && perm.value === ctx.departmentId) return true;
+    if (perm.type === 'PROJECT' && ctx.projectIds.includes(perm.value)) return true;
+  }
+  return false;
+}
+
+function buildAccessFilter(
+  userId: string,
+  role: string,
+  ctx: { departmentId: string | null; projectIds: string[] },
+) {
+  // ADMIN and RH see everything except other users' private documents
+  if (role === 'ADMIN' || role === 'RH') {
+    return {
+      OR: [
+        { visibility: { not: 'PRIVATE' } },
+        { uploadedById: userId },
+      ],
+    };
+  }
+
+  const permConds: Array<{ type: string; value: string }> = [
+    { type: 'ROLE', value: role },
+    { type: 'USER', value: userId },
+  ];
+  if (ctx.departmentId) permConds.push({ type: 'DEPARTMENT', value: ctx.departmentId });
+  ctx.projectIds.forEach((pid) => permConds.push({ type: 'PROJECT', value: pid }));
+
+  return {
+    OR: [
+      { visibility: 'PUBLIC' },
+      { uploadedById: userId },
+      { visibility: 'RESTRICTED', permissions: { some: { OR: permConds } } },
+    ],
+  };
+}
 
 // ── LIST ──────────────────────────────────────────────────────────────────────
 
 export async function listDocuments(req: Request, res: Response): Promise<void> {
   const { search, categoryId, archived } = req.query as Record<string, string>;
+  const { userId, role } = req.user!;
+
+  const andClauses: object[] = [];
+
+  if (search) {
+    andClauses.push({
+      OR: [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { originalName: { contains: search, mode: 'insensitive' } },
+      ],
+    });
+  }
+
+  const ctx = (role === 'ADMIN' || role === 'RH')
+    ? { departmentId: null, projectIds: [] }
+    : await getUserAccessContext(userId);
+  andClauses.push(buildAccessFilter(userId, role, ctx));
 
   const docs = await prisma.document.findMany({
     where: {
       isArchived: archived === 'true',
       ...(categoryId ? { categoryId: Number(categoryId) } : {}),
-      ...(search
-        ? {
-            OR: [
-              { title: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-              { originalName: { contains: search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
+      ...(andClauses.length ? { AND: andClauses } : {}),
     },
     include: docInclude,
     orderBy: { createdAt: 'desc' },
@@ -42,6 +117,7 @@ export async function listDocuments(req: Request, res: Response): Promise<void> 
 // ── GET ONE ───────────────────────────────────────────────────────────────────
 
 export async function getDocument(req: Request, res: Response): Promise<void> {
+  const { userId, role } = req.user!;
   const doc = await prisma.document.findUnique({
     where: { id: req.params.id },
     include: {
@@ -50,6 +126,16 @@ export async function getDocument(req: Request, res: Response): Promise<void> {
     },
   });
   if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
+
+  if (doc.uploadedById !== userId) {
+    const ctx = (role === 'ADMIN' || role === 'RH')
+      ? { departmentId: null, projectIds: [] }
+      : await getUserAccessContext(userId);
+    if (!checkAccess(doc, userId, role, ctx)) {
+      res.status(403).json({ message: 'Accès refusé à ce document' }); return;
+    }
+  }
+
   res.json(formatDoc(doc));
 }
 
@@ -59,7 +145,9 @@ const UploadSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().optional(),
   categoryId: z.coerce.number().optional(),
-  tagIds: z.string().optional(), // JSON array de nombres
+  tagIds: z.string().optional(),
+  visibility: z.enum(['PUBLIC', 'PRIVATE', 'RESTRICTED']).optional(),
+  permissions: z.string().optional(), // JSON array of { type, value }
 });
 
 export async function uploadDocument(req: Request, res: Response): Promise<void> {
@@ -72,8 +160,9 @@ export async function uploadDocument(req: Request, res: Response): Promise<void>
     return;
   }
 
-  const { title, description, categoryId, tagIds } = parsed.data;
+  const { title, description, categoryId, tagIds, visibility = 'PUBLIC', permissions } = parsed.data;
   const tagIdsArr: number[] = tagIds ? JSON.parse(tagIds) : [];
+  const permArr: Array<{ type: string; value: string }> = permissions ? JSON.parse(permissions) : [];
 
   const doc = await prisma.document.create({
     data: {
@@ -85,14 +174,15 @@ export async function uploadDocument(req: Request, res: Response): Promise<void>
       size: req.file.size,
       categoryId: categoryId ?? null,
       uploadedById: req.user!.userId,
-      tags: tagIdsArr.length
-        ? { create: tagIdsArr.map((tagId) => ({ tagId })) }
+      visibility,
+      tags: tagIdsArr.length ? { create: tagIdsArr.map((tagId) => ({ tagId })) } : undefined,
+      permissions: permArr.length
+        ? { create: permArr.map((p) => ({ type: p.type, value: p.value })) }
         : undefined,
     },
     include: docInclude,
   });
 
-  // Créer automatiquement la version v1.
   await prisma.documentVersion.create({
     data: {
       documentId: doc.id,
@@ -105,8 +195,6 @@ export async function uploadDocument(req: Request, res: Response): Promise<void>
   });
 
   res.status(201).json(formatDoc(doc));
-
-  // Analyse IA en arrière-plan — ne bloque pas la réponse HTTP.
   analyzeDocumentAsync(doc.id);
 }
 
@@ -148,13 +236,18 @@ export async function updateDocument(req: Request, res: Response): Promise<void>
 // ── DELETE ────────────────────────────────────────────────────────────────────
 
 export async function deleteDocument(req: Request, res: Response): Promise<void> {
+  const { userId, role } = req.user!;
   const doc = await prisma.document.findUnique({
     where: { id: req.params.id },
     include: { versions: true },
   });
   if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
 
-  // Supprimer les fichiers physiques (toutes les versions).
+  if (role !== 'ADMIN' && doc.uploadedById !== userId) {
+    res.status(403).json({ message: 'Seul le propriétaire ou un administrateur peut supprimer ce document' });
+    return;
+  }
+
   const filenames = new Set([doc.filename, ...doc.versions.map((v) => v.filename)]);
   for (const f of filenames) {
     const fp = path.join(UPLOAD_DIR_PATH, f);
@@ -168,13 +261,76 @@ export async function deleteDocument(req: Request, res: Response): Promise<void>
 // ── DOWNLOAD ──────────────────────────────────────────────────────────────────
 
 export async function downloadDocument(req: Request, res: Response): Promise<void> {
-  const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+  const { userId, role } = req.user!;
+  const doc = await prisma.document.findUnique({
+    where: { id: req.params.id },
+    include: { permissions: true },
+  });
   if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
+
+  if (doc.uploadedById !== userId) {
+    const ctx = (role === 'ADMIN' || role === 'RH')
+      ? { departmentId: null, projectIds: [] }
+      : await getUserAccessContext(userId);
+    if (!checkAccess(doc, userId, role, ctx)) {
+      res.status(403).json({ message: 'Accès refusé' }); return;
+    }
+  }
 
   const filePath = path.join(UPLOAD_DIR_PATH, doc.filename);
   if (!fs.existsSync(filePath)) { res.status(404).json({ message: 'Fichier physique introuvable' }); return; }
 
   res.download(filePath, doc.originalName);
+}
+
+// ── PERMISSIONS ───────────────────────────────────────────────────────────────
+
+export async function getDocPermissions(req: Request, res: Response): Promise<void> {
+  const { userId, role } = req.user!;
+  const doc = await prisma.document.findUnique({
+    where: { id: req.params.id },
+    include: { permissions: true },
+  });
+  if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
+  if (role !== 'ADMIN' && doc.uploadedById !== userId) {
+    res.status(403).json({ message: 'Accès refusé' }); return;
+  }
+  res.json({ visibility: doc.visibility, permissions: doc.permissions });
+}
+
+export async function setPermissions(req: Request, res: Response): Promise<void> {
+  const { userId, role } = req.user!;
+  const doc = await prisma.document.findUnique({ where: { id: req.params.id } });
+  if (!doc) { res.status(404).json({ message: 'Document introuvable' }); return; }
+  if (role !== 'ADMIN' && doc.uploadedById !== userId) {
+    res.status(403).json({ message: 'Accès refusé' }); return;
+  }
+
+  const { visibility, permissions } = req.body as {
+    visibility?: string;
+    permissions?: Array<{ type: string; value: string }>;
+  };
+
+  await prisma.$transaction(async (tx) => {
+    if (visibility) {
+      await tx.document.update({ where: { id: req.params.id }, data: { visibility } });
+    }
+    if (permissions !== undefined) {
+      await tx.documentPermission.deleteMany({ where: { documentId: req.params.id } });
+      if (permissions.length > 0) {
+        await tx.documentPermission.createMany({
+          data: permissions.map((p) => ({ documentId: req.params.id, type: p.type, value: p.value })),
+          skipDuplicates: true,
+        });
+      }
+    }
+  });
+
+  const updated = await prisma.document.findUnique({
+    where: { id: req.params.id },
+    include: docInclude,
+  });
+  res.json(formatDoc(updated));
 }
 
 // ── VERSIONS ──────────────────────────────────────────────────────────────────
@@ -211,7 +367,6 @@ export async function addVersion(req: Request, res: Response): Promise<void> {
       },
       include: { uploadedBy: { select: { fullName: true } } },
     });
-    // Mettre à jour le document principal avec le nouveau fichier.
     await tx.document.update({
       where: { id: req.params.id },
       data: {

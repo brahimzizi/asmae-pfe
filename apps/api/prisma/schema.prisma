@@ -42,8 +42,41 @@ model User {
   assignedTasks     Task[]            @relation("TaskAssignee")
   createdTasks      Task[]            @relation("TaskCreator")
   comments          Comment[]         @relation("CommentAuthor")
+  supervisedEmployees Employee[]      @relation("SupervisedBy")
+  notifications           Notification[]       @relation("UserNotifications")
+  conversationMemberships ConversationMember[] @relation("UserConversations")
+  sentMessages            Message[]            @relation("SentMessages")
+  createdMeetings         Meeting[]            @relation("MeetingCreator")
+  meetingAttendances      MeetingAttendee[]    @relation("MeetingAttendees")
+  chatbotConversations    ChatbotConversation[]
+  submissions             TaskSubmission[]     @relation("SubmissionAuthor")
+  submissionReviews       SubmissionReview[]   @relation("SubmissionReviewer")
+  taskTransfersFrom       TaskTransfer[]       @relation("TransferFrom")
+  taskTransfersTo         TaskTransfer[]       @relation("TransferTo")
+  uploadedDeliverables    ProjectDeliverable[] @relation("DeliverableUploader")
+  wellnessResponses           WellnessResponse[]   @relation("WellnessUser")
+  supervisionRequestsMade     SupervisionRequest[] @relation("SupReqManager")
+  supervisionRequestsReceived SupervisionRequest[] @relation("SupReqEmployee")
+  supervisionRequestsReviewed SupervisionRequest[] @relation("SupReqReviewer")
 
   @@index([roleId])
+}
+
+// ─── NOTIFICATIONS ────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
 }
 
 // ─── GED ─────────────────────────────────────────────────────────────────────
@@ -88,16 +121,32 @@ model Document {
   uploadedById String
   uploadedBy   User      @relation("UploadedBy", fields: [uploadedById], references: [id])
   isArchived   Boolean   @default(false)
+  visibility   String    @default("PUBLIC") // PUBLIC | PRIVATE | RESTRICTED
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  versions   DocumentVersion[]
-  tags       DocumentTag[]
-  aiAnalysis AiAnalysis?
+  versions     DocumentVersion[]
+  tags         DocumentTag[]
+  aiAnalysis   AiAnalysis?
+  permissions  DocumentPermission[]
 
   @@index([categoryId])
   @@index([uploadedById])
   @@index([isArchived])
+  @@index([visibility])
+}
+
+/// Règle d'accès fine sur un document (rôle, département, projet ou utilisateur spécifique).
+model DocumentPermission {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  type       String   // ROLE | DEPARTMENT | PROJECT | USER
+  value      String   // nom du rôle, departmentId (string), projectId, userId
+  createdAt  DateTime @default(now())
+
+  @@unique([documentId, type, value])
+  @@index([documentId])
 }
 
 // ─── RESSOURCES HUMAINES ────────────────────────────────────────────────────
@@ -145,6 +194,8 @@ model Employee {
   user         User        @relation("EmployeeUser", fields: [userId], references: [id])
   departmentId Int?
   department   Department? @relation(fields: [departmentId], references: [id])
+  managerId    String?
+  manager      User?       @relation("SupervisedBy", fields: [managerId], references: [id])
   position     String
   phone        String?
   address      String?
@@ -157,6 +208,7 @@ model Employee {
   updatedAt    DateTime    @updatedAt
 
   @@index([departmentId])
+  @@index([managerId])
 }
 
 model Contract {
@@ -245,6 +297,7 @@ model Project {
   manager     User          @relation("ProjectManager", fields: [managerId], references: [id])
   members     ProjectMember[]
   tasks       Task[]
+  deliverables ProjectDeliverable[]
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -262,22 +315,26 @@ model ProjectMember {
 }
 
 model Task {
-  id          String       @id @default(cuid())
-  title       String
-  description String?
-  status      TaskStatus   @default(TODO)
-  priority    TaskPriority @default(MEDIUM)
-  position    Int          @default(0)
-  dueDate     DateTime?
-  projectId   String
-  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assigneeId  String?
-  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  createdById String
-  createdBy   User         @relation("TaskCreator", fields: [createdById], references: [id])
-  comments    Comment[]
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id              String       @id @default(cuid())
+  title           String
+  description     String?
+  status          TaskStatus   @default(TODO)
+  priority        TaskPriority @default(MEDIUM)
+  position        Int          @default(0)
+  dueDate         DateTime?
+  projectId       String?
+  project         Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId      String?
+  assignee        User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  createdById     String
+  createdBy       User         @relation("TaskCreator", fields: [createdById], references: [id])
+  assigneeNotes   String?
+  assigneeStatus  String?      @default("NOT_STARTED")
+  comments        Comment[]
+  submissions     TaskSubmission[]
+  transfers       TaskTransfer[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([projectId])
   @@index([assigneeId])
@@ -312,6 +369,111 @@ model AiAnalysis {
   updatedAt    DateTime @updatedAt
 }
 
+// ─── CHAT ────────────────────────────────────────────────────────────────────
+
+model Conversation {
+  id        String   @id @default(cuid())
+  type      String   // DIRECT | GROUP
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([type])
+}
+
+model ConversationMember {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime  @default(now())
+  lastReadAt     DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation("UserConversations", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  attachmentUrl  String?
+  attachmentType String?
+  createdAt      DateTime  @default(now())
+  editedAt       DateTime?
+  deletedAt      DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+// ─── MEETINGS ────────────────────────────────────────────────────────────────
+
+model Meeting {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  startAt      DateTime
+  endAt        DateTime
+  location     String?
+  createdById  String
+  createdAt    DateTime @default(now())
+
+  createdBy  User              @relation("MeetingCreator", fields: [createdById], references: [id])
+  attendees  MeetingAttendee[]
+
+  @@index([startAt])
+  @@index([createdById])
+}
+
+model MeetingAttendee {
+  id        String @id @default(cuid())
+  meetingId String
+  userId    String
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation("MeetingAttendees", fields: [userId], references: [id])
+
+  @@unique([meetingId, userId])
+}
+
+// ─── CHATBOT ─────────────────────────────────────────────────────────────────
+
+model ChatbotConversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatbotMessage[]
+
+  @@index([userId])
+}
+
+model ChatbotMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String   // 'user' | 'assistant'
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation ChatbotConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
 /// Version successive d'un document (historique).
 model DocumentVersion {
   id           Int      @id @default(autoincrement())
@@ -327,4 +489,151 @@ model DocumentVersion {
 
   @@unique([documentId, versionNumber])
   @@index([documentId])
+}
+
+// ─── WORK SUBMISSIONS ────────────────────────────────────────────────────────
+
+model TaskSubmission {
+  id            String   @id @default(cuid())
+  taskId        String
+  task          Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User     @relation("SubmissionAuthor", fields: [userId], references: [id])
+  comment       String?
+  progressPct   Int?
+  hoursSpent    Float?
+  externalLinks Json?
+  status        String   @default("EN_COURS")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  files   SubmissionFile[]
+  reviews SubmissionReview[]
+
+  @@index([taskId])
+  @@index([userId])
+}
+
+model SubmissionFile {
+  id           String         @id @default(cuid())
+  submissionId String
+  submission   TaskSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  createdAt    DateTime       @default(now())
+
+  @@index([submissionId])
+}
+
+model SubmissionReview {
+  id           String         @id @default(cuid())
+  submissionId String
+  submission   TaskSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewerId   String
+  reviewer     User           @relation("SubmissionReviewer", fields: [reviewerId], references: [id])
+  decision     String
+  comment      String?
+  createdAt    DateTime       @default(now())
+
+  @@index([submissionId])
+  @@index([reviewerId])
+}
+
+model TaskTransfer {
+  id         String   @id @default(cuid())
+  taskId     String
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fromUserId String
+  fromUser   User     @relation("TransferFrom", fields: [fromUserId], references: [id])
+  toUserId   String
+  toUser     User     @relation("TransferTo", fields: [toUserId], references: [id])
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([taskId])
+  @@index([fromUserId])
+  @@index([toUserId])
+}
+
+model ProjectDeliverable {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  category     String?
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  version      Int      @default(1)
+  uploadedById String
+  uploadedBy   User     @relation("DeliverableUploader", fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@index([projectId])
+  @@index([uploadedById])
+}
+
+// ─── WELLNESS ─────────────────────────────────────────────────────────────────
+
+model WellnessResponse {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation("WellnessUser", fields: [userId], references: [id], onDelete: Cascade)
+  week      DateTime
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, week])
+  @@index([userId])
+  @@index([week])
+}
+
+// ─── PROJECT TEMPLATES ────────────────────────────────────────────────────────
+
+model ProjectTemplate {
+  id          String         @id @default(cuid())
+  name        String
+  description String?
+  color       String         @default("#3B82F6")
+  tasks       TemplateTask[]
+  createdAt   DateTime       @default(now())
+}
+
+model TemplateTask {
+  id          String          @id @default(cuid())
+  templateId  String
+  template    ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  priority    TaskPriority    @default(MEDIUM)
+  dayOffset   Int             @default(0)
+
+  @@index([templateId])
+}
+
+// ─── SUPERVISION REQUESTS ─────────────────────────────────────────────────────
+
+/// Demande d'un manager pour ajouter un employé à son équipe (nécessite approbation Admin/RH).
+model SupervisionRequest {
+  id           String   @id @default(cuid())
+  requesterId  String
+  requester    User     @relation("SupReqManager", fields: [requesterId], references: [id])
+  employeeId   String
+  employee     User     @relation("SupReqEmployee", fields: [employeeId], references: [id])
+  status       String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  note         String?
+  reviewedById String?
+  reviewedBy   User?    @relation("SupReqReviewer", fields: [reviewedById], references: [id])
+  reviewNote   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([requesterId])
+  @@index([employeeId])
+  @@index([status])
 }

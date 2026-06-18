@@ -1,11 +1,20 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../prisma.js';
+import * as notifSvc from '../../services/notificationService.js';
 
 const projectInclude = {
   manager: { select: { id: true, fullName: true } },
   members: { include: { user: { select: { id: true, fullName: true, email: true } } } },
   _count: { select: { tasks: true } },
+} as const;
+
+// Includes task statuses so the frontend can render a progress bar
+const projectListInclude = {
+  manager: { select: { id: true, fullName: true } },
+  members: { include: { user: { select: { id: true, fullName: true, email: true } } } },
+  _count: { select: { tasks: true } },
+  tasks: { select: { status: true } },
 } as const;
 
 const ProjectSchema = z.object({
@@ -18,14 +27,14 @@ const ProjectSchema = z.object({
 
 export async function listProjects(req: Request, res: Response): Promise<void> {
   const { role, userId } = req.user!;
-  // Admin/Manager voit tous les projets ; Employé/RH voit ceux où il est membre.
-  const where = (role === 'ADMIN' || role === 'MANAGER')
+  // ADMIN/RH see everything; MANAGER and EMPLOYÉ see only managed or member projects
+  const where = (role === 'ADMIN' || role === 'RH')
     ? {}
     : { OR: [{ managerId: userId }, { members: { some: { userId } } }] };
 
   const projects = await prisma.project.findMany({
     where,
-    include: projectInclude,
+    include: projectListInclude,
     orderBy: { createdAt: 'desc' },
   });
   res.json(projects);
@@ -47,6 +56,16 @@ export async function getProject(req: Request, res: Response): Promise<void> {
     },
   });
   if (!project) { res.status(404).json({ message: 'Projet introuvable' }); return; }
+
+  const { userId, role } = req.user!;
+  if (role !== 'ADMIN' && role !== 'RH') {
+    const isMember = project.members.some((m: { userId: string }) => m.userId === userId);
+    const isManager = project.managerId === userId;
+    if (!isMember && !isManager) {
+      res.status(403).json({ message: 'Accès non autorisé' }); return;
+    }
+  }
+
   res.json(project);
 }
 
@@ -85,6 +104,21 @@ export async function addMember(req: Request, res: Response): Promise<void> {
     update: {},
   });
   res.status(201).json({ message: 'Membre ajouté' });
+
+  // Notification: new project member
+  const project = await prisma.project.findUnique({
+    where: { id: req.params.id },
+    select: { name: true },
+  });
+  if (project && userId !== req.user!.userId) {
+    void notifSvc.createNotification(
+      userId,
+      'PROJECT_MEMBER_ADDED',
+      'Ajouté à un projet',
+      `Vous avez été ajouté au projet "${project.name}"`,
+      '/tasks',
+    );
+  }
 }
 
 export async function removeMember(req: Request, res: Response): Promise<void> {

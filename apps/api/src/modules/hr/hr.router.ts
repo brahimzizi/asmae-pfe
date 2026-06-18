@@ -4,13 +4,15 @@ import {
   // Départements
   listDepartments, createDepartment, updateDepartment, deleteDepartment,
   // Employés
-  listEmployees, getEmployee, createEmployee, updateEmployee,
+  listEmployees, getEmployee, createEmployee, createFullEmployee, updateEmployee,
   // Contrats
   listContracts, createContract, updateContract,
   // Congés
   listLeaves, createLeave, approveLeave, myLeaves,
   // Présence
   listAttendance, upsertAttendance,
+  // Organigramme
+  getOrgChart,
 } from './hr.controller.js';
 
 const router = Router();
@@ -25,7 +27,8 @@ router.delete('/departments/:id', requireRole('ADMIN'), deleteDepartment);
 // ─── Employés ──────────────────────────────────────────────────────────────
 router.get('/employees',      listEmployees);
 router.get('/employees/:id',  getEmployee);
-router.post('/employees',     requireRole('ADMIN', 'RH'), createEmployee);
+router.post('/employees',          requireRole('ADMIN', 'RH'), createEmployee);
+router.post('/employees/full',     requireRole('ADMIN', 'RH'), createFullEmployee);
 router.put('/employees/:id',  requireRole('ADMIN', 'RH'), updateEmployee);
 
 // ─── Contrats ──────────────────────────────────────────────────────────────
@@ -40,7 +43,10 @@ router.post('/leaves',       createLeave);     // tout le monde peut demander
 router.put('/leaves/:id',    requireRole('ADMIN', 'RH'), approveLeave); // approuver/refuser
 
 // ─── Présence ──────────────────────────────────────────────────────────────
-router.get('/attendance',    requireRole('ADMIN', 'RH', 'MANAGER'), listAttendance);
+router.get('/attendance',    listAttendance);                          // scoped per role in controller
 router.post('/attendance',   requireRole('ADMIN', 'RH'), upsertAttendance);
+
+// ─── Organigramme ──────────────────────────────────────────────────────────
+router.get('/orgchart',      requireRole('ADMIN', 'RH', 'MANAGER'), getOrgChart);
 
 export default router;
