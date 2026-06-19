@@ -1,0 +1,203 @@
+% ============================================================
+%  ANNEXES
+% ============================================================
+\chapter{Schéma complet de la base de données}
+\label{ann:schema}
+
+Le schéma Prisma complet contient 32 modèles répartis en six domaines fonctionnels.
+La figure~\ref{fig:schema-full} en présente une vue synthétique par domaine.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  domainbox/.style={
+    draw=AppBlue, fill=AppBlue!8, rounded corners=6pt,
+    text width=3.8cm, minimum height=2.6cm,
+    inner sep=10pt,
+    align=center, font=\small
+  },
+  arr/.style={AppBlue!50, ->, >=Stealth, thick}
+]
+  % Row 1 — horizontal centres spaced 5.6 cm apart
+  \node[domainbox] (auth) at (0,0) {
+    \textbf{Auth \& Users}\\[4pt]
+    User \textbullet{} Role\\
+    Session \textbullet{} Permission
+  };
+  \node[domainbox] (ged) at (5.6,0) {
+    \textbf{GED}\\[4pt]
+    Document \textbullet{} Category\\
+    Tag \textbullet{} DocumentShare\\
+    DocumentVersion
+  };
+  \node[domainbox] (ai) at (11.2,0) {
+    \textbf{Intelligence IA}\\[4pt]
+    AiAnalysis\\
+    ChatbotConversation\\
+    ChatbotMessage
+  };
+  % Row 2 — 4.4 cm below row 1
+  \node[domainbox] (tasks) at (0,-4.4) {
+    \textbf{Tâches \& Projets}\\[4pt]
+    Project \textbullet{} Task\\
+    Comment \textbullet{} TaskTransfer\\
+    TaskSubmission
+  };
+  \node[domainbox] (rh) at (5.6,-4.4) {
+    \textbf{Ressources Humaines}\\[4pt]
+    Employee \textbullet{} Department\\
+    Contract \textbullet{} LeaveRequest\\
+    Attendance
+  };
+  \node[domainbox] (comm) at (11.2,-4.4) {
+    \textbf{Communication}\\[4pt]
+    Notification \textbullet{} Meeting\\
+    Conversation \textbullet{} Message\\
+    CalendarEvent
+  };
+
+  % Arrows
+  \draw[arr] (auth) -- (ged);
+  \draw[arr] (ged)  -- (ai);
+  \draw[arr] (auth) -- (tasks);
+  \draw[arr] (auth) -- (rh);
+  \draw[arr] (auth) -- (comm);
+  \draw[arr] (tasks) -- (rh);
+\end{tikzpicture}
+\caption{Vue synthétique des domaines de la base de données (32 modèles Prisma)}
+\label{fig:schema-full}
+\end{figure}
+
+% ------------------------------------------------------------------
+\chapter{Variables d'environnement}
+\label{ann:env}
+
+Le tableau ci-dessous liste toutes les variables d'environnement de l'API.
+
+\begin{table}[H]
+\centering
+\caption{Variables d'environnement — \texttt{apps/api/.env}}
+\label{tab:env}
+\begin{tabularx}{\textwidth}{L{4cm} X L{3cm}}
+  \toprule
+  \textbf{Variable} & \textbf{Description} & \textbf{Valeur exemple} \\
+  \midrule
+  \code{DATABASE\_URL}  & URL de connexion PostgreSQL & \textit{postgresql://...} \\[3pt]
+  \code{JWT\_SECRET}    & Clé secrète de signature JWT & \textit{chaine-aleatoire} \\[3pt]
+  \code{AI\_PROVIDER}   & Fournisseur IA actif & \code{groq} / \code{gemini} / \code{ollama} / \code{openai} \\[3pt]
+  \code{GROQ\_API\_KEY} & Clé API Groq (si provider=groq) & \textit{gsk\_...} \\[3pt]
+  \code{GROQ\_MODEL}    & Modèle Groq à utiliser & \code{llama-3.3-70b-versatile} \\[3pt]
+  \code{GEMINI\_API\_KEY} & Clé API Google Gemini (si provider=gemini) & \textit{AIza...} \\[3pt]
+  \code{OLLAMA\_BASE\_URL} & URL du serveur Ollama local & \code{http://localhost:11434} \\[3pt]
+  \code{OPENAI\_API\_KEY} & Clé API OpenAI (si provider=openai) & \textit{sk-...} \\[3pt]
+  \code{PORT}           & Port d'écoute de l'API & \code{4000} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\chapter{Structure des répertoires du projet}
+\label{ann:structure}
+
+\begin{lstlisting}[language=bash, caption={Arborescence complète du monorepo}]
+EcoManager/
+|-- apps/
+|   |-- api/                  # Backend Node.js + Express
+|   |   |-- prisma/
+|   |   |   |-- schema.prisma # 32 modeles, 6 domaines
+|   |   |   |-- seed.ts       # Donnees de demonstration
+|   |   |   `-- migrations/   # Historique des migrations
+|   |   `-- src/
+|   |       |-- middleware/   # authGuard, requireRole, upload
+|   |       |-- modules/      # auth, users, documents, tasks,
+|   |       |                 # hr, ai, chat, notifications...
+|   |       |-- services/
+|   |       |   `-- ai/       # AIProvider + 4 implementations
+|   |       `-- index.ts      # Point d'entree Express
+|   |
+|   |-- web/                  # React (renderer Electron)
+|   |   `-- src/
+|   |       |-- pages/        # Une page par module
+|   |       |-- components/   # Composants UI reutilisables
+|   |       |-- hooks/        # Custom React hooks
+|   |       |-- lib/          # Client API axios, helpers
+|   |       `-- App.tsx       # Routing React Router
+|   |
+|   `-- desktop/              # Electron (coque minimale)
+|       |-- main.ts           # Creation fenetre, menu
+|       `-- preload.ts        # Pont IPC securise
+|
+|-- packages/
+|   `-- shared/               # Types TypeScript partages (DTOs)
+|
+`-- rapport/                  # Ce rapport LaTeX
+    |-- main.tex
+    |-- preamble.tex
+    |-- chapters/
+    `-- captures/             # Screenshots de l'application
+\end{lstlisting}
+
+% ------------------------------------------------------------------
+\chapter{Guide d'installation et de lancement}
+\label{ann:install}
+
+\subsection*{Pré-requis}
+\begin{itemize}
+  \item Node.js 20.x ou supérieur
+  \item Git
+  \item Un compte Neon (ou un serveur PostgreSQL local)
+\end{itemize}
+
+\subsection*{Installation}
+
+\begin{lstlisting}[language=bash, caption={Commandes d'installation}]
+# Cloner le depot
+git clone https://github.com/<repo>/Asmae_pfe.git
+cd Asmae_pfe
+
+# Installer toutes les dependances (monorepo)
+npm install
+
+# Configurer les variables d'environnement
+cp apps/api/.env.example apps/api/.env
+# Editer apps/api/.env avec vos valeurs
+
+# Creer les tables et inserer les donnees de demo
+cd apps/api
+npx prisma generate
+npx prisma db push
+npx prisma db seed
+cd ../..
+\end{lstlisting}
+
+\subsection*{Lancement en mode développement}
+
+\begin{lstlisting}[language=bash, caption={Lancement du projet}]
+# Lance l'API + le frontend + Electron en parallele
+npm run dev
+\end{lstlisting}
+
+\subsection*{Comptes de démonstration}
+
+\begin{table}[H]
+\centering
+\caption{Comptes de démonstration (seed)}
+\label{tab:comptes}
+\begin{tabularx}{\textwidth}{L{3.5cm} L{4cm} L{3cm} X}
+  \toprule
+  \textbf{Rôle} & \textbf{Email} & \textbf{Mot de passe} & \textbf{Accès} \\
+  \midrule
+  Administrateur & admin@pfe.local & admin123 & Tous les modules \\
+  Responsable RH & rh@pfe.local & rh12345 & RH, congés, contrats \\
+  Manager & manager@pfe.local & manager123 & Projets, tâches, équipe \\
+  Employé & employe@pfe.local & employe123 & Ses tâches, documents \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Génération du fichier .exe (packaging)}
+
+\begin{lstlisting}[language=bash, caption={Packaging Windows}]
+npm run package:exe
+# Le fichier .exe est genere dans apps/desktop/release/
+\end{lstlisting}

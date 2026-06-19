@@ -1,0 +1,114 @@
+% ============================================================
+%  CONCLUSION GÉNÉRALE ET PERSPECTIVES
+% ============================================================
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale et perspectives}{Conclusion générale et perspectives}
+
+\section*{Bilan du travail réalisé}
+
+Ce stage de trois mois avait un objectif précis : proposer une réponse concrète à deux
+problèmes réels identifiés dans l'entreprise : la gestion manuelle des documents et le
+suivi informel des tâches entre départements.
+
+Nous avons livré une \textbf{application desktop de gestion d'entreprise} entièrement
+fonctionnelle, développée avec une architecture 3-tiers (Electron + React / Node.js +
+Express / PostgreSQL). L'application regroupe dix-neuf interfaces fonctionnelles :
+
+\begin{itemize}
+  \item \textbf{Gestion électronique des documents (GED) :} upload, classement par catégories
+        et tags, recherche rapide, contrôle des accès par rôle et téléchargement sécurisé.
+  \item \textbf{Analyse documentaire par IA :} dès qu'un document est ajouté, il est
+        automatiquement résumé, classifié et ses informations clés sont extraites.
+  \item \textbf{Gestion des tâches et projets :} tableau Kanban avec glisser-déposer,
+        assignation, transfert de tâche inter-départements avec historique, commentaires
+        et soumission du travail réalisé.
+  \item \textbf{Ressources humaines :} gestion des employés, des contrats (avec alertes
+        d'expiration), des demandes de congé (workflow de validation) et des présences.
+  \item \textbf{Communication :} messagerie interne (conversations directes et groupes),
+        notifications en temps réel, calendrier et gestion des réunions.
+  \item \textbf{Intelligence artificielle :} assistant contextuel (chatbot), génération de
+        contenu, aide à la décision. L'IA est connectée à quatre fournisseurs interchangeables
+        (Groq, Gemini, Ollama, OpenAI) via le design pattern Strategy.
+  \item \textbf{Analytics et administration :} tableaux de bord par rôle, graphiques
+        d'activité, gestion des utilisateurs, organigramme.
+\end{itemize}
+
+\medskip
+
+Sur le plan technique, ce projet nous a permis de mettre en pratique plusieurs points
+importants :
+
+\begin{itemize}
+  \item La mise en place d'une \textbf{architecture multi-couches} (frontend React, backend
+        Express, ORM Prisma, base PostgreSQL cloud) dans un monorepo npm workspaces.
+  \item La conception d'un système de \textbf{sécurité complet} : authentification JWT,
+        hachage des mots de passe, contrôle d'accès basé sur les rôles (RBAC) à quatre niveaux.
+  \item L'utilisation d'un \textbf{design pattern Strategy} pour l'IA, qui permet de changer
+        de fournisseur sans modifier le reste du code.
+  \item Le \textbf{packaging desktop} avec Electron Builder pour produire un installeur
+        \code{.exe} autonome sous Windows.
+  \item L'écriture de \textbf{tests automatisés} avec Vitest et Supertest pour les routes
+        API critiques.
+\end{itemize}
+
+\section*{Difficultés rencontrées}
+
+Ce projet n'a pas été sans obstacles. Parmi les principales difficultés rencontrées :
+
+\begin{itemize}
+  \item \textbf{La complexité du monorepo.} Gérer trois applications (api, web, desktop) dans
+        un seul dépôt avec des dépendances partagées a demandé une configuration soigneuse
+        de npm workspaces et de TypeScript paths.
+  \item \textbf{L'intégration de l'IA.} Les API de LLM peuvent être lentes ou indisponibles.
+        Il a fallu mettre en place des traitements asynchrones (fire-and-forget) pour ne pas
+        bloquer l'interface en attendant la réponse du modèle.
+  \item \textbf{La gestion de l'état et du cache.} Avec TanStack Query, synchroniser
+        correctement les données entre les différentes vues (ex. une tâche transférée doit
+        disparaître de la liste de l'émetteur et apparaître chez le destinataire) a nécessité
+        une stratégie d'invalidation précise.
+  \item \textbf{Le temps limité.} Dix-neuf interfaces fonctionnelles en trois mois signifie
+        qu'on ne peut pas tout perfectionner. Nous avons dû prioriser les fonctionnalités
+        clés et garder certaines en version « essentielle ».
+\end{itemize}
+
+\section*{Perspectives d'amélioration}
+
+L'application est opérationnelle, mais plusieurs pistes d'amélioration peuvent être envisagées
+pour la suite :
+
+\begin{enumerate}
+  \item \textbf{OCR pour les documents scannés.} Actuellement, l'analyse IA fonctionne sur
+        les PDF numériques (texte extractible). L'ajout d'un module OCR (comme Tesseract.js)
+        permettrait d'analyser également les scans et photos de documents papier.
+
+  \item \textbf{Synchronisation hors ligne.} Electron permet de faire tourner l'application
+        sans connexion internet. Si on ajoutait une base locale (SQLite via Prisma) avec
+        synchronisation différée, l'app fonctionnerait même sans réseau.
+
+  \item \textbf{Application mobile.} Le backend REST que nous avons développé peut alimenter
+        une application mobile sans aucune modification. React Native serait un choix naturel
+        pour partager la logique métier.
+
+  \item \textbf{Signature électronique des documents.} Dans de nombreuses entreprises, les
+        contrats et les bons de commande doivent être signés. Intégrer une bibliothèque de
+        signature (ex. PDF-Lib) renforcerait l'utilité du module GED.
+
+  \item \textbf{IA plus poussée.} On pourrait aller plus loin que le résumé : détecter des
+        anomalies (ex. montant suspect dans une facture), prédire les risques de retard dans
+        les projets ou générer automatiquement un rapport RH mensuel.
+
+  \item \textbf{Déploiement SaaS.} Actuellement l'API tourne en local ou sur un serveur dédié.
+        Une architecture Docker + déploiement cloud (Railway, Render, AWS) permettrait de
+        proposer l'application en mode service web sans installation.
+\end{enumerate}
+
+\section*{Mot de fin}
+
+Ce projet m'a permis de m'impliquer dans toutes les étapes du cycle de développement
+logiciel : analyse des besoins, conception, développement, tests et packaging. Travailler
+sur une application réelle avec des utilisateurs réels, et non sur un simple exercice
+académique, ce qui a rendu l'expérience beaucoup plus formatrice. Je repars de ce stage avec
+une vision plus claire de ce que représente la réalisation d'un produit logiciel complet,
+ainsi qu'une maîtrise des outils et des pratiques qui constituent aujourd'hui le cœur
+du développement web et desktop.

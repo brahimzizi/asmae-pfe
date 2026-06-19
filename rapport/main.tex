@@ -1,0 +1,62 @@
+% ============================================================
+%  DOCUMENT MAÎTRE — Rapport de PFE
+%  Étudiante : Asmae Zouggari
+%  Sujet : Plateforme de gestion d'entreprise (desktop + IA)
+%  Compilation : pdflatex main.tex  (×2 pour les références)
+% ============================================================
+\documentclass[a4paper,12pt,oneside]{report}
+
+\input{preamble}
+
+\begin{document}
+
+% ── Pages liminaires (pas de numérotation arabe) ─────────────
+\pagenumbering{gobble}
+\input{chapters/00-pagegarde}
+
+\cleardoublepage
+\pagenumbering{roman}
+
+\input{chapters/00-dedicaces}
+\input{chapters/00-remerciements}
+\input{chapters/00-resume}
+
+% Table des matières
+\tableofcontents
+\addtocontents{toc}{\protect\vspace{6pt}}
+
+% Liste des figures
+\listoffigures
+\addcontentsline{toc}{chapter}{Liste des figures}
+
+% Liste des tableaux
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+
+% Liste des listings
+\lstlistoflistings
+\addcontentsline{toc}{chapter}{Liste des extraits de code}
+
+\input{chapters/00-abreviations}
+
+% ── Corps du rapport (numérotation arabe) ───────────────────
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapters/00-introduction}
+\input{chapters/01-contexte}
+\input{chapters/02-analyse}
+\input{chapters/03-conception}
+\input{chapters/04-realisation}
+\input{chapters/05-conclusion}
+
+% ── Bibliographie ───────────────────────────────────────────
+\bibliographystyle{plain}
+\bibliography{biblio}
+\addcontentsline{toc}{chapter}{Bibliographie}
+
+% ── Annexes ─────────────────────────────────────────────────
+\appendix
+\input{chapters/annexes}
+
+\end{document}

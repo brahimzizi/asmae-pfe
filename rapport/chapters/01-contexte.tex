@@ -1,0 +1,383 @@
+% ============================================================
+%  CHAPITRE 1 — CONTEXTE GÉNÉRAL DU PROJET
+% ============================================================
+\chapter{Contexte général du projet}
+
+\section*{Introduction}
+Ce premier chapitre présente le cadre dans lequel s'inscrit notre projet. Nous commençons
+par décrire l'entreprise d'accueil, puis nous expliquons les problèmes qui ont justifié
+ce travail. Nous présentons ensuite les solutions existantes sur le marché et pourquoi
+aucune d'elles ne répondait entièrement au besoin. Enfin, nous décrivons la méthode de
+travail choisie pour mener le projet.
+
+% ------------------------------------------------------------------
+\section{Présentation de l'organisme d'accueil}
+% ------------------------------------------------------------------
+
+\subsection{Informations générales}
+
+\textbf{Ecoprec} est une entreprise spécialisée dans l'ingénierie et les solutions techniques
+durables. Elle se distingue par son expertise dans l'importation et la fourniture de panneaux
+solaires ainsi que de l'ensemble des équipements et systèmes liés aux énergies renouvelables,
+tout en assurant leur installation et leur mise en service selon les normes les plus élevées de
+qualité et de sécurité. Soucieuse de contribuer à la transition énergétique, l'entreprise propose
+des solutions innovantes et performantes adaptées aux besoins des particuliers, des entreprises
+et des institutions.
+
+Par ailleurs, Ecoprec a élargi son champ d'activité pour inclure le forage de puits, la
+prospection et la recherche des ressources en eau, ainsi que les activités d'exploration et de
+prospection minière. Grâce à son savoir-faire technique, à l'expertise de ses équipes et à son
+engagement envers l'excellence, l'entreprise réalise des projets à forte valeur ajoutée et
+s'impose comme un partenaire de confiance dans les domaines des énergies renouvelables, des
+ressources hydriques et des ressources minières, contribuant ainsi au développement durable et
+à la préservation des ressources naturelles.
+
+\subsection{Organisation interne}
+
+Pour mener à bien ses activités dans les domaines des énergies renouvelables, des ressources
+hydriques et des ressources minières, Ecoprec est structurée autour de plusieurs départements
+complémentaires. Cette organisation transversale favorise la collaboration entre les équipes
+techniques, commerciales et administratives, bien qu'elle nécessite des outils adaptés pour
+coordonner efficacement les projets et les flux d'information internes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  topbox/.style={
+    draw=AppViolet, fill=AppLightViolet, rounded corners=5pt,
+    minimum width=3.6cm, minimum height=1.1cm,
+    font=\small\bfseries\color{AppSlate}, align=center,
+    line width=1.2pt
+  },
+  deptbox/.style={
+    draw=AppBlue, fill=AppLightBlue, rounded corners=5pt,
+    minimum width=2.9cm, minimum height=0.95cm,
+    font=\small\bfseries\color{AppSlate}, align=center,
+    line width=0.8pt
+  },
+  subbox/.style={
+    draw=AppBlue!35, fill=white, rounded corners=3pt,
+    minimum width=2.5cm, minimum height=0.75cm,
+    font=\scriptsize\color{AppSlate!80}, align=center,
+    line width=0.5pt
+  },
+  conn/.style={draw=AppBlue!40, line width=0.9pt},
+  subconn/.style={draw=AppBlue!25, line width=0.6pt, dashed}
+]
+
+%% ─── Niveau 1 : Direction Générale ───────────────────────────
+\node[topbox] (dg) at (0, 0) {Direction Générale};
+
+%% ─── Niveau 2 : Départements ─────────────────────────────────
+\node[deptbox] (rh)  at (-5.5, -2.4) {Ressources\\Humaines};
+\node[deptbox] (it)  at (-1.8, -2.4) {Informatique};
+\node[deptbox] (cpt) at ( 1.8, -2.4) {Comptabilité};
+\node[deptbox] (com) at ( 5.5, -2.4) {Commercial};
+
+%% ─── Niveau 3 : Sous-fonctions ───────────────────────────────
+\node[subbox] (rh1) at (-5.5, -4.0) {Recrutement \& Paie};
+\node[subbox] (it1) at (-1.8, -4.0) {Dév. \& Support};
+\node[subbox] (cpt1)at ( 1.8, -4.0) {Finance \& Audit};
+\node[subbox] (com1)at ( 5.5, -4.0) {Ventes \& Relation client};
+
+%% ─── Connexions niveau 1→2 ───────────────────────────────────
+\draw[conn] (dg.south) -- ++(0,-0.65) coordinate (hub);
+\draw[conn] (rh.north  |- hub) -- (com.north |- hub);
+\draw[conn] (rh.north)  -- (rh.north  |- hub);
+\draw[conn] (it.north)  -- (it.north  |- hub);
+\draw[conn] (cpt.north) -- (cpt.north |- hub);
+\draw[conn] (com.north) -- (com.north |- hub);
+
+%% ─── Connexions niveau 2→3 ───────────────────────────────────
+\draw[subconn] (rh.south)  -- (rh1.north);
+\draw[subconn] (it.south)  -- (it1.north);
+\draw[subconn] (cpt.south) -- (cpt1.north);
+\draw[subconn] (com.south) -- (com1.north);
+
+\end{tikzpicture}
+\caption{Organigramme de \textbf{Ecoprec}}
+\label{fig:organigramme-entreprise}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Analyse de la situation existante}
+% ------------------------------------------------------------------
+
+\subsection{La gestion des documents}
+
+Avant ce projet, les documents de l'entreprise étaient gérés de façon entièrement manuelle.
+Chaque service conservait ses propres dossiers papier, classés selon des critères propres
+à chacun. Cette situation posait plusieurs problèmes au quotidien.
+
+\begin{itemize}
+  \item \textbf{La recherche prend trop de temps.} Pour retrouver un contrat ou une facture,
+        il fallait parfois parcourir plusieurs classeurs. Si le document était mal rangé ou
+        rangé dans un autre service, la recherche devenait encore plus longue.
+  \item \textbf{Les documents se perdent.} Un papier égaré ou abîmé est définitivement perdu.
+        Il n'existe aucune copie numérique ni aucun système de sauvegarde.
+  \item \textbf{On ne sait pas qui a consulté quoi.} Il n'y a aucune trace d'accès aux
+        documents. N'importe qui peut en théorie consulter un dossier confidentiel.
+  \item \textbf{Le contenu reste inexploité.} Les informations contenues dans les documents
+        (montants, dates, noms, conditions) ne sont jamais extraites automatiquement.
+        On doit tout lire manuellement pour trouver ce qu'on cherche.
+\end{itemize}
+
+\subsection{Le suivi des tâches et la collaboration}
+
+Le travail au sein de l'entreprise implique souvent plusieurs personnes appartenant à des
+services différents. Un employé commence une tâche, la fait avancer jusqu'à un certain point,
+puis doit la transmettre à quelqu'un d'autre pour qu'elle soit complétée. Par exemple :
+un responsable RH prépare un dossier d'embauche qu'il doit ensuite envoyer à la direction
+pour validation, puis aux services financiers pour le traitement de la paie.
+
+Dans la situation actuelle, ce transfert se fait par e-mail ou verbalement. Cela crée
+plusieurs difficultés :
+
+\begin{itemize}
+  \item La personne qui reçoit la tâche ne connaît pas toujours son état d'avancement.
+  \item Si plusieurs personnes ont travaillé sur le même fichier, les versions se mélangent.
+  \item Les managers n'ont aucune vue globale sur ce qui est en cours, ce qui est bloqué,
+        et ce qui est terminé.
+  \item Quand une tâche prend du retard, il est difficile de savoir à qui en incombe la
+        responsabilité.
+\end{itemize}
+
+Le tableau~\ref{tab:problemes} résume ces problèmes et leur impact.
+
+\begin{table}[H]
+\centering
+\caption{Problèmes identifiés et leur impact sur l'activité}
+\label{tab:problemes}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{4.5cm} X L{3.5cm}}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Problème} & \thead{Description} & \thead{Impact} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  Documents papier & Stockage physique, pas de version numérique & Perte de temps, risque de perte \\[4pt]
+  Pas de recherche rapide & Consultation manuelle des classeurs & Plusieurs minutes par recherche \\[4pt]
+  Accès non contrôlé & Pas de gestion des droits sur les documents & Risque de fuite de données \\[4pt]
+  Contenu non exploité & Informations non extraites des documents & Ressaisie manuelle \\[4pt]
+  Transfert informel & Transmission des tâches par e-mail/oral & Perte de contexte, retards \\[4pt]
+  Pas de visibilité & Aucun tableau de bord ni suivi d'avancement & Difficultés de pilotage \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Étude des solutions existantes}
+% ------------------------------------------------------------------
+
+La gestion électronique des documents (GED) est un domaine étudié de longue date dans les
+systèmes d'information. Avant de commencer le développement, nous avons
+regardé ce qui existe déjà sur le marché pour répondre à ces besoins. Plusieurs types
+d'outils ont été analysés.
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des solutions existantes}
+\label{tab:existant}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{2.8cm} L{2.5cm} L{2.5cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Solution} & \thead{GED} & \thead{Tâches} & \thead{Limites} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  SharePoint & Oui & Partiel & Complexe, coûteux, nécessite une infrastructure Microsoft \\[4pt]
+  Google Drive & Partiel & Non & Pas de GED structurée, dépendance cloud, pas de module RH \\[4pt]
+  Trello / Jira & Non & Oui & Spécialisé tâches, pas de GED ni RH intégrée \\[4pt]
+  SAGE / Odoo & Partiel & Partiel & Très orienté comptabilité/ERP, licences coûteuses, peu flexible \\[4pt]
+  \rowcolor{AppGreen!12}\textbf{Notre solution} & \textbf{Oui} & \textbf{Oui} & Centralisée, adaptée aux besoins spécifiques, IA intégrée, gratuite \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+Aucune de ces solutions ne répondait exactement au besoin de l'entreprise : soit elles
+couvraient la GED mais pas les tâches, soit elles couvraient les tâches mais pas les RH,
+soit elles étaient trop chères ou trop complexes à déployer. C'est pourquoi nous avons
+opté pour le développement d'une solution sur mesure.
+
+% ------------------------------------------------------------------
+\section{Objectifs du projet}
+% ------------------------------------------------------------------
+
+En tenant compte des problèmes identifiés et des limites des solutions existantes, nous
+avons défini les objectifs principaux pour ce projet :
+
+\begin{enumerate}
+  \item \textbf{Dématérialiser les documents} : permettre l'upload, le classement, la
+        recherche et le téléchargement sécurisé des documents de l'entreprise.
+  \item \textbf{Automatiser l'analyse documentaire} avec l'IA : dès qu'un document est
+        ajouté, l'application le lit, le résume et en extrait les informations importantes.
+  \item \textbf{Structurer le suivi des tâches et projets} : tableau Kanban, assignation,
+        transfert de tâches inter-départements, vue Gantt, livrables et génération de tâches
+        par intelligence artificielle.
+  \item \textbf{Centraliser la gestion RH} : gérer les employés, les contrats, les demandes
+        de congé, les présences et le bien-être des collaborateurs.
+  \item \textbf{Faciliter la communication et la collaboration} : messagerie interne,
+        calendrier partagé, organigramme interactif, gestion des équipes avec workflow
+        de supervision.
+  \item \textbf{Offrir un pilotage analytique} : tableaux de bord par rôle, graphiques
+        d'activité, rapports IA générés en langage naturel et journal de travail.
+  \item \textbf{Sécuriser les accès} : chaque utilisateur ne voit et n'accède qu'à ce
+        qui le concerne, selon son rôle (ADMIN, RH, MANAGER, EMPLOYÉ).
+\end{enumerate}
+
+% ------------------------------------------------------------------
+\section{Méthodologie de travail}
+% ------------------------------------------------------------------
+
+\subsection{Approche choisie}
+
+Pour mener ce projet sur trois mois, nous avons adopté une \textbf{approche itérative et
+incrémentale}, proche des méthodes agiles. Le principe est simple : au lieu de tout planifier
+en détail dès le début et de livrer uniquement à la fin, on découpe le travail en petites
+étapes. Chaque étape produit quelque chose de fonctionnel qu'on peut tester et montrer.
+
+Cette approche a plusieurs avantages dans le contexte d'un stage :
+\begin{itemize}
+  \item On peut adapter le travail si les besoins évoluent en cours de route.
+  \item L'encadrant professionnel peut voir l'avancement régulièrement et donner son avis.
+  \item Si le temps manque en fin de stage, les fonctionnalités les plus importantes sont
+        déjà développées.
+\end{itemize}
+
+\subsection{Les phases du projet}
+
+Le projet a été découpé en huit phases successives, chacune correspondant à une partie
+bien délimitée de l'application :
+
+\begin{table}[H]
+\centering
+\caption{Phases de développement du projet}
+\label{tab:phases}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{C{0.7cm} L{3.8cm} X C{2cm}}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{N°} & \thead{Phase} & \thead{Contenu} & \thead{Durée} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  1 & Mise en place & Installation des outils, structure du projet, base de données & 1 sem. \\[3pt]
+  2 & Authentification & Connexion, rôles, permissions (RBAC) & 1 sem. \\[3pt]
+  3 & Module GED & Upload, classement, recherche, téléchargement des documents & 2 sem. \\[3pt]
+  4 & Intelligence Artificielle & Analyse de documents, génération de contenu & 1 sem. \\[3pt]
+  5 & Tâches et projets & Kanban, assignation, transfert de tâches, soumissions & 2 sem. \\[3pt]
+  6 & Ressources Humaines & Employés, contrats, congés, présences & 2 sem. \\[3pt]
+  7 & Dashboard et modules complémentaires & Graphiques analytiques, messagerie, calendrier, organigramme, bien-être, journal de travail, gestion des équipes & 2 sem. \\[3pt]
+  8 & Tests et finalisation & Correction, packaging, documentation & 1 sem. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+\subsection{Planification (diagramme de Gantt)}
+
+La figure~\ref{fig:gantt} représente le planning prévisionnel du projet sur les trois mois
+de stage.
+
+\begin{figure}[H]
+\centering
+% x = semaine (0.72 cm/unité), y = ligne (0.72 cm/unité, vers le bas)
+\begin{tikzpicture}[x=0.72cm, y=-0.72cm]
+
+%% ── Fonds des lignes alternées (pleine largeur) ───────────────
+\foreach \k in {0,...,7} {
+  \fill[AppViolet!7] (-7.2, {1+\k*2}) rectangle (12, {2+\k*2});
+  \fill[AppBlue!5]   (-7.2, {2+\k*2}) rectangle (12, {3+\k*2});
+}
+
+%% ── En-tête ──────────────────────────────────────────────────
+\fill[AppSlate!88] (-7.2, 0) rectangle (12, 1);
+\node[white, font=\footnotesize\bfseries, anchor=west] at (-7.0, 0.5)
+  {Phases et tâches};
+\node[white, font=\scriptsize, anchor=east] at (-0.2, 0.5)
+  {Sem.};
+\foreach \n in {1,...,12} {
+  \node[white, font=\scriptsize\bfseries] at (\n-0.5, 0.5) {\n};
+}
+
+%% ── Grille verticale (zone semaines) ─────────────────────────
+\foreach \c in {0,...,12} {
+  \draw[AppBlue!18, line width=0.35pt] (\c, 1) -- (\c, 17);
+}
+
+%% ── Grille horizontale (légère) ──────────────────────────────
+\foreach \r in {1,...,17} {
+  \draw[AppBlue!10, line width=0.25pt] (0, \r) -- (12, \r);
+}
+
+%% ── Séparateurs de phases ─────────────────────────────────────
+\foreach \r in {1,3,5,7,9,11,13,15} {
+  \draw[AppViolet!22, line width=0.45pt] (-7.2, \r) -- (12, \r);
+}
+
+%% ── Séparateur labels | grille ───────────────────────────────
+\draw[AppBlue!30, line width=0.55pt] (0, 0) -- (0, 17);
+
+%% ── Bordure extérieure ───────────────────────────────────────
+\draw[AppBlue!35, line width=0.7pt] (-7.2, 0) rectangle (12, 17);
+
+%% ── Labels de phases (lignes de groupe) ──────────────────────
+\foreach \k/\txt in {
+  1/{Phase 1 -- Mise en place},
+  3/{Phase 2 -- Auth \& RBAC},
+  5/{Phase 3 -- GED},
+  7/{Phase 4 -- IA},
+  9/{Phase 5 -- Tâches},
+  11/{Phase 6 -- RH},
+  13/{Phase 7 -- Dashboard},
+  15/{Phase 8 -- Finalisation}
+} {
+  \node[font=\footnotesize\bfseries\color{AppSlate}, anchor=east,
+        text width=4.8cm, align=right] at (-0.2, \k+0.5) {\txt};
+}
+
+%% ── Labels de tâches (lignes de barre) ───────────────────────
+\foreach \k/\txt in {
+  2/{Configuration, structure, BDD},
+  4/{Authentification, rôles},
+  6/{Upload, classement, recherche},
+  8/{Analyse docs, génération, chatbot},
+  10/{Kanban, transferts, soumissions},
+  12/{Employés, congés, contrats},
+  14/{Graphiques, chat, calendrier},
+  16/{Tests, packaging, rapport}
+} {
+  \node[font=\scriptsize\color{AppSlate!55}, anchor=east,
+        text width=4.8cm, align=right] at (-0.2, \k+0.5) {\txt};
+}
+
+%% ── Barres de groupe (violet) ─────────────────────────────────
+\fill[AppViolet!82, rounded corners=2pt]  (0.06,  1.14) rectangle  (1-0.06,  1.86);
+\fill[AppViolet!82, rounded corners=2pt]  (1.06,  3.14) rectangle  (2-0.06,  3.86);
+\fill[AppViolet!82, rounded corners=2pt]  (2.06,  5.14) rectangle  (4-0.06,  5.86);
+\fill[AppViolet!82, rounded corners=2pt]  (4.06,  7.14) rectangle  (5-0.06,  7.86);
+\fill[AppViolet!82, rounded corners=2pt]  (5.06,  9.14) rectangle  (7-0.06,  9.86);
+\fill[AppViolet!82, rounded corners=2pt]  (7.06, 11.14) rectangle  (9-0.06, 11.86);
+\fill[AppViolet!82, rounded corners=2pt]  (9.06, 13.14) rectangle (11-0.06, 13.86);
+\fill[AppViolet!82, rounded corners=2pt] (11.06, 15.14) rectangle (12-0.06, 15.86);
+
+%% ── Barres de tâches (bleu) ──────────────────────────────────
+\fill[AppBlue!75, rounded corners=2pt]  (0.08,  2.18) rectangle  (1-0.08,  2.82);
+\fill[AppBlue!75, rounded corners=2pt]  (1.08,  4.18) rectangle  (2-0.08,  4.82);
+\fill[AppBlue!75, rounded corners=2pt]  (2.08,  6.18) rectangle  (4-0.08,  6.82);
+\fill[AppBlue!75, rounded corners=2pt]  (4.08,  8.18) rectangle  (5-0.08,  8.82);
+\fill[AppBlue!75, rounded corners=2pt]  (5.08, 10.18) rectangle  (7-0.08, 10.82);
+\fill[AppBlue!75, rounded corners=2pt]  (7.08, 12.18) rectangle  (9-0.08, 12.82);
+\fill[AppBlue!75, rounded corners=2pt]  (9.08, 14.18) rectangle (11-0.08, 14.82);
+\fill[AppBlue!75, rounded corners=2pt] (11.08, 16.18) rectangle (12-0.08, 16.82);
+
+\end{tikzpicture}
+\caption{Diagramme de Gantt — Planification du projet}
+\label{fig:gantt}
+\end{figure}
+
+\needspace{6\baselineskip}
+\section*{Conclusion}
+
+Ce chapitre a permis de poser les bases du projet. Nous avons vu les problèmes concrets
+rencontrés par l'entreprise, pourquoi les solutions existantes ne convenaient pas, et comment
+nous avons organisé notre travail pour y répondre. Le chapitre suivant va entrer dans le
+détail de ce que l'application doit faire, en identifiant les utilisateurs et leurs besoins.

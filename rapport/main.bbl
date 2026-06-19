@@ -1,0 +1,114 @@
+\begin{thebibliography}{10}
+
+\bibitem{beck2001}
+Kent Beck et~al.
+\newblock {\em Manifesto for Agile Software Development}.
+\newblock \url{https://agilemanifesto.org}, 2001.
+
+\bibitem{freeman2014}
+Eric Freeman and Elisabeth Robson.
+\newblock {\em Head First Design Patterns}.
+\newblock O'Reilly Media, 2 edition, 2021.
+\newblock Référence utilisée pour le design pattern Strategy (couche IA).
+
+\bibitem{groq2024}
+{Groq, Inc.}
+\newblock Groq api documentation.
+\newblock \url{https://console.groq.com/docs}, 2024.
+\newblock LLM Llama 3.3 70B Versatile utilisé pour l'analyse documentaire.
+
+\bibitem{rfc7519}
+M.~Jones, J.~Bradley, and N.~Sakimura.
+\newblock {RFC 7519: JSON Web Token (JWT)}.
+\newblock IETF, 2015.
+
+\bibitem{kleppmann2017}
+Martin Kleppmann.
+\newblock {\em Designing Data-Intensive Applications}.
+\newblock O'Reilly Media, 2017.
+
+\bibitem{react2024}
+{Meta Open Source}.
+\newblock React — the library for web and native user interfaces.
+\newblock \url{https://react.dev}, 2024.
+\newblock Documentation officielle React 18.
+
+\bibitem{typescript2024}
+{Microsoft}.
+\newblock Typescript documentation.
+\newblock \url{https://www.typescriptlang.org/docs}, 2024.
+\newblock Version 5.7 utilisée dans le projet.
+
+\bibitem{ollama2024}
+{Ollama}.
+\newblock Ollama — run large language models locally.
+\newblock \url{https://ollama.com}, 2024.
+\newblock LLM local utilisé comme alternative offline.
+
+\bibitem{electron2024}
+{OpenJS Foundation}.
+\newblock Electron documentation.
+\newblock \url{https://www.electronjs.org/docs}, 2024.
+\newblock Documentation officielle Electron.
+
+\bibitem{expressjs2024}
+{OpenJS Foundation}.
+\newblock Express.js — fast, unopinionated, minimalist web framework for
+  node.js.
+\newblock \url{https://expressjs.com}, 2024.
+\newblock Version 4.21 utilisée pour l'API REST.
+
+\bibitem{owasp2021}
+{OWASP Foundation}.
+\newblock Owasp top ten 2021.
+\newblock \url{https://owasp.org/Top10}, 2021.
+\newblock Référence pour les bonnes pratiques de sécurité web.
+
+\bibitem{prisma2024}
+{Prisma Data, Inc.}
+\newblock Prisma orm documentation.
+\newblock \url{https://www.prisma.io/docs}, 2024.
+\newblock Version 6.2 utilisée dans le projet.
+
+\bibitem{sprague1995}
+Ralph~H. Sprague.
+\newblock Electronic document management: Challenges and opportunities for
+  information systems managers.
+\newblock {\em MIS Quarterly}, 19(1):29--49, 1995.
+
+\bibitem{tailwindcss2024}
+{Tailwind Labs}.
+\newblock Tailwind css documentation.
+\newblock \url{https://tailwindcss.com/docs}, 2024.
+\newblock Version 4.0 utilisée dans le projet.
+
+\bibitem{tanstack2024}
+{TanStack}.
+\newblock Tanstack query v5 documentation.
+\newblock \url{https://tanstack.com/query/latest}, 2024.
+\newblock Anciennement React Query.
+
+\bibitem{postgresql2024}
+{The PostgreSQL Global Development Group}.
+\newblock Postgresql 16 documentation.
+\newblock \url{https://www.postgresql.org/docs/16}, 2024.
+
+\bibitem{thomas2019}
+Dave Thomas and Andrew Hunt.
+\newblock {\em The Pragmatic Programmer}.
+\newblock Addison-Wesley, 20th anniversary edition edition, 2019.
+
+\bibitem{vaswani2017}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones,
+  Aidan~N. Gomez, Łukasz Kaiser, and Illia Polosukhin.
+\newblock Attention is all you need.
+\newblock {\em Advances in Neural Information Processing Systems}, 30, 2017.
+\newblock Article fondateur des modèles Transformer (base des LLM).
+
+\bibitem{vite2024}
+{Vite contributors}.
+\newblock Vite — next generation frontend tooling.
+\newblock \url{https://vitejs.dev}, 2024.
+\newblock Version 6.0 utilisée pour le bundling.
+
+\end{thebibliography}

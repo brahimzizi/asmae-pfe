@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
   Users2, Plus, Loader2, UserCheck, UserX, Calendar,
-  Briefcase, Clock, CheckCircle, XCircle, AlertCircle, X,
+  Briefcase, Clock, CheckCircle, XCircle, AlertCircle, X, FileText,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
@@ -53,7 +53,8 @@ const ATTEND_STYLES: Record<string, string> = {
   DEMI_JOURNEE: 'bg-blue-100 text-blue-700',
 };
 
-type Tab = 'employees' | 'leaves' | 'attendance';
+type Tab = 'employees' | 'leaves' | 'attendance' | 'contracts';
+type ContractRow = Contract & { employee: Employee };
 
 // ─── Page principale ──────────────────────────────────────────────────────────
 
@@ -64,15 +65,17 @@ export default function HRPage() {
   const isHRAdmin = role === 'ADMIN' || role === 'RH';
   const isManager = role === 'MANAGER';
 
-  const allTabs: { id: Tab; label: string; icon: React.ReactNode; roles?: string[] }[] = [
+  const allTabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'employees',  label: 'Employés',  icon: <Users2 size={15} /> },
     { id: 'leaves',     label: 'Congés',    icon: <Calendar size={15} /> },
     { id: 'attendance', label: 'Présence',  icon: <Clock size={15} /> },
+    { id: 'contracts',  label: 'Contrats',  icon: <FileText size={15} /> },
   ];
 
-  // EMPLOYE only sees Congés (own leaves)
   const tabs = role === 'EMPLOYE'
     ? allTabs.filter((t) => t.id === 'leaves')
+    : role === 'MANAGER'
+    ? allTabs.filter((t) => t.id !== 'contracts')
     : allTabs;
 
   return (
@@ -107,6 +110,7 @@ export default function HRPage() {
         {tab === 'employees'  && <EmployeesTab isHRAdmin={isHRAdmin} />}
         {tab === 'leaves'     && <LeavesTab isHRAdmin={isHRAdmin} />}
         {tab === 'attendance' && <AttendanceTab isHRAdmin={isHRAdmin} isManager={isManager} />}
+        {tab === 'contracts'  && <ContractsTab isHRAdmin={isHRAdmin} />}
       </div>
     </div>
   );
@@ -740,6 +744,211 @@ function AttendanceTab({ isHRAdmin, isManager }: { isHRAdmin: boolean; isManager
     </div>
   );
 }
+
+// ─── Onglet Contrats ──────────────────────────────────────────────────────────
+
+function ContractsTab({ isHRAdmin }: { isHRAdmin: boolean }) {
+  const qc = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [filterType, setFilterType] = useState('');
+  const [filterActive, setFilterActive] = useState('');
+
+  const { data: employees = [], isLoading } = useQuery<Employee[]>({
+    queryKey: ['employees'],
+    queryFn: async () => (await api.get('/api/hr/employees')).data,
+  });
+
+  const allContracts: ContractRow[] = employees.flatMap((emp) =>
+    (emp.contracts ?? []).map((c) => ({ ...c, employee: emp }))
+  );
+
+  const filtered = allContracts.filter((c) => {
+    if (filterType && c.type !== filterType) return false;
+    if (filterActive === 'active' && !c.isActive) return false;
+    if (filterActive === 'inactive' && c.isActive) return false;
+    return true;
+  });
+
+  const activeCount = allContracts.filter((c) => c.isActive).length;
+  const cdiCount = allContracts.filter((c) => c.type === 'CDI' && c.isActive).length;
+  const cddCount = allContracts.filter((c) => c.type === 'CDD' && c.isActive).length;
+  const stageCount = allContracts.filter((c) => c.type === 'STAGE' && c.isActive).length;
+
+  const addContractMut = useMutation({
+    mutationFn: ({ employeeId, ...data }: any) =>
+      api.post(`/api/hr/employees/${employeeId}/contracts`, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['employees'] });
+      setShowForm(false);
+      toast.success('Contrat ajouté');
+    },
+    onError: (e: any) => toast.error(e.response?.data?.message ?? 'Erreur'),
+  });
+
+  return (
+    <div className="p-6 space-y-5">
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        {[
+          { label: 'Contrats actifs', value: activeCount, color: 'text-blue-600' },
+          { label: 'CDI actifs',      value: cdiCount,    color: 'text-emerald-600' },
+          { label: 'CDD actifs',      value: cddCount,    color: 'text-amber-600' },
+          { label: 'Stages actifs',   value: stageCount,  color: 'text-violet-600' },
+        ].map((s) => (
+          <div key={s.label} className="bg-white rounded-xl border border-slate-200 p-4 text-center">
+            <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+            <p className="text-xs text-slate-500 mt-1">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Barre d'outils */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="input text-sm">
+          <option value="">Tous les types</option>
+          {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+        <select value={filterActive} onChange={(e) => setFilterActive(e.target.value)} className="input text-sm">
+          <option value="">Tous les statuts</option>
+          <option value="active">Actifs</option>
+          <option value="inactive">Expirés</option>
+        </select>
+        <div className="flex-1" />
+        {isHRAdmin && (
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700 transition"
+          >
+            <Plus size={15} /> Ajouter un contrat
+          </button>
+        )}
+      </div>
+
+      {/* Table */}
+      {isLoading ? (
+        <div className="flex justify-center py-16"><Loader2 className="animate-spin text-blue-500" size={28} /></div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center py-16 text-slate-400">
+          <Briefcase size={40} className="mx-auto mb-3 text-slate-300" />
+          <p className="text-sm">Aucun contrat trouvé.</p>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-500 text-left">
+              <tr>
+                <th className="px-5 py-3 font-medium">Employé</th>
+                <th className="px-5 py-3 font-medium">Type</th>
+                <th className="px-5 py-3 font-medium">Début</th>
+                <th className="px-5 py-3 font-medium">Fin</th>
+                <th className="px-5 py-3 font-medium">Salaire</th>
+                <th className="px-5 py-3 font-medium">Statut</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50 transition">
+                  <td className="px-5 py-3.5">
+                    <div className="font-medium text-slate-700">{c.employee.user.fullName}</div>
+                    <div className="text-xs text-slate-400">{c.employee.position}</div>
+                  </td>
+                  <td className="px-5 py-3.5 font-medium text-slate-700">{CONTRACT_LABELS[c.type] ?? c.type}</td>
+                  <td className="px-5 py-3.5 text-slate-500">{new Date(c.startDate).toLocaleDateString('fr-FR')}</td>
+                  <td className="px-5 py-3.5 text-slate-500">
+                    {c.endDate ? new Date(c.endDate).toLocaleDateString('fr-FR') : <span className="italic text-slate-300">En cours</span>}
+                  </td>
+                  <td className="px-5 py-3.5 text-slate-500">
+                    {c.salary ? `${c.salary.toLocaleString('fr-FR')} MAD` : '—'}
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <span className={`px-2 py-0.5 text-xs rounded-full font-medium ${c.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                      {c.isActive ? 'Actif' : 'Expiré'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showForm && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <ContractForm
+            employees={employees}
+            onClose={() => setShowForm(false)}
+            onSubmit={(d) => addContractMut.mutate(d)}
+            isPending={addContractMut.isPending}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ContractForm({ employees, onClose, onSubmit, isPending }: {
+  employees: Employee[]; onClose: () => void; onSubmit: (d: any) => void; isPending: boolean;
+}) {
+  const [form, setForm] = useState({ employeeId: '', type: 'CDI', startDate: '', endDate: '', salary: '' });
+
+  return (
+    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-7">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-lg font-bold text-slate-800">Ajouter un contrat</h2>
+        <button onClick={onClose}><X size={20} className="text-slate-400" /></button>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit({
+            employeeId: form.employeeId,
+            type: form.type,
+            startDate: new Date(form.startDate).toISOString(),
+            endDate: form.endDate ? new Date(form.endDate).toISOString() : null,
+            salary: form.salary ? Number(form.salary) : null,
+          });
+        }}
+        className="space-y-4"
+      >
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">Employé <span className="text-red-500">*</span></label>
+          <select className="input" required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
+            <option value="">— Sélectionner —</option>
+            {employees.map((emp) => <option key={emp.id} value={emp.id}>{emp.user.fullName}</option>)}
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Type <span className="text-red-500">*</span></label>
+            <select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+              {Object.entries(CONTRACT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Date début <span className="text-red-500">*</span></label>
+            <input type="date" className="input" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Date fin</label>
+            <input type="date" className="input" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Salaire (MAD)</label>
+            <input type="number" className="input" min="0" value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} />
+          </div>
+        </div>
+        <div className="flex gap-3 pt-2">
+          <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-600">Annuler</button>
+          <button type="submit" disabled={isPending} className="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white text-sm font-medium py-2.5 rounded-lg disabled:opacity-60">
+            {isPending && <Loader2 size={14} className="animate-spin" />} Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ─── Formulaire présence ──────────────────────────────────────────────────────
 
 function AttendanceForm({ employees, onClose, onSubmit, isPending }: {
   employees: Employee[]; onClose: () => void; onSubmit: (d: any) => void; isPending: boolean;

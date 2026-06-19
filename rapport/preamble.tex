@@ -1,0 +1,343 @@
+% ============================================================
+%  PRÉAMBULE — Rapport de PFE, Asmae Zouggari
+% ============================================================
+
+% ── Encodage & langue ────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ── Mise en page ─────────────────────────────────────────────
+\usepackage[a4paper,
+            top=2.5cm, bottom=2.5cm,
+            left=3cm,  right=2.5cm,
+            headheight=20pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+% ── Couleurs (palette de l'application) ──────────────────────
+\usepackage[dvipsnames]{xcolor}
+\definecolor{AppBlue}{HTML}{3B82F6}
+\definecolor{AppViolet}{HTML}{8B5CF6}
+\definecolor{AppGreen}{HTML}{10B981}
+\definecolor{AppSlate}{HTML}{1E293B}
+\definecolor{AppLightBlue}{HTML}{EFF6FF}
+\definecolor{AppLightViolet}{HTML}{F5F3FF}
+\definecolor{CodeBG}{HTML}{F1F5F9}
+\definecolor{CodeBorder}{HTML}{CBD5E1}
+\definecolor{AppAmber}{HTML}{F59E0B}
+
+% ── Graphiques & figures ─────────────────────────────────────
+\usepackage{graphicx}
+\graphicspath{{captures/}{figures/}}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{
+  font=small,
+  labelfont={bf, color=AppBlue},
+  textfont={color=AppSlate},
+  labelsep=endash,
+  format=plain,
+  figurename=Figure,
+  tablename=Tableau,
+}
+\usepackage{wrapfig}
+
+% ── TikZ (diagrammes) ────────────────────────────────────────
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit,
+                calc, decorations.pathreplacing, backgrounds,
+                shadows.blur, matrix, chains, fadings, shapes.multipart}
+\usepackage{pgfgantt}
+
+% ── Tableaux ─────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{colortbl}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ── Code source ──────────────────────────────────────────────
+\usepackage{listings}
+\renewcommand{\lstlistlistingname}{Liste des extraits de code}
+\renewcommand{\lstlistingname}{Code}
+\lstdefinestyle{AppCode}{
+  backgroundcolor=\color{CodeBG},
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries\color{AppBlue},
+  commentstyle=\itshape\color{gray!70},
+  stringstyle=\color{AppGreen!80!black},
+  numberstyle=\tiny\color{gray!60},
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=10pt,
+  showspaces=false,
+  showstringspaces=false,
+  tabsize=2,
+  frame=single,
+  rulecolor=\color{CodeBorder},
+  xleftmargin=14pt,
+  xrightmargin=4pt,
+  aboveskip=10pt,
+  belowskip=10pt,
+}
+\lstset{style=AppCode,
+  extendedchars=true,
+  literate=
+    {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1
+    {à}{{\`a}}1 {â}{{\^a}}1 {ä}{{\"a}}1
+    {ù}{{\`u}}1 {û}{{\^u}}1 {ü}{{\"u}}1
+    {î}{{\^i}}1 {ï}{{\"i}}1 {í}{{\'i}}1
+    {ô}{{\^o}}1 {ö}{{\"o}}1 {ó}{{\'o}}1
+    {ç}{{\c{c}}}1
+    {É}{{\'E}}1 {È}{{\`E}}1 {Ê}{{\^E}}1
+    {À}{{\`A}}1 {Â}{{\^A}}1
+    {Î}{{\^I}}1 {Ô}{{\^O}}1 {Ù}{{\`U}}1
+    {Ç}{{\c{C}}}1
+}
+
+% Langages personnalisés
+\lstdefinelanguage{TypeScript}{
+  morekeywords={async, await, const, let, var, function, return, import,
+                export, default, interface, type, class, extends, implements,
+                new, this, if, else, for, while, try, catch, throw, from,
+                true, false, null, undefined, void, string, number, boolean,
+                Promise, Array, Record, Partial, Required, Optional, enum,
+                private, public, protected, static, readonly, abstract},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+}
+\lstdefinelanguage{Prisma}{
+  morekeywords={model, enum, datasource, generator, provider, url,
+                previewFeatures, String, Int, Boolean, DateTime, Float, Json,
+                @id, @unique, @default, @relation, @updatedAt, @map, @@id,
+                @@unique, @@index, @@map, now, cuid, autoincrement, true, false},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]",
+}
+
+% ── Mathématiques ────────────────────────────────────────────
+\usepackage{amsmath, amssymb}
+
+% ── Listes personnalisées ────────────────────────────────────
+\usepackage{pifont}
+\usepackage{enumitem}
+\setlist[itemize,1]{%
+  label={\textcolor{AppBlue}{\small\ding{118}}},
+  leftmargin=1.8em, itemsep=3pt, topsep=4pt, parsep=0pt}
+\setlist[itemize,2]{%
+  label={\textcolor{AppViolet}{\scriptsize\ding{108}}},
+  leftmargin=1.5em, itemsep=1pt, topsep=2pt, parsep=0pt}
+\setlist[enumerate,1]{leftmargin=1.8em, itemsep=3pt, topsep=4pt, parsep=0pt}
+\setlist[enumerate,2]{leftmargin=1.5em, itemsep=1pt, topsep=2pt, parsep=0pt}
+
+% ── Encadrés colorés ─────────────────────────────────────────
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+
+% Box bleue — Point clé
+\newtcolorbox{keybox}[1][]{
+  enhanced, breakable,
+  colback=AppLightBlue,
+  colframe=AppBlue,
+  leftrule=4pt, toprule=0.5pt, rightrule=0.5pt, bottomrule=0.5pt,
+  arc=3pt,
+  fonttitle=\bfseries\small\color{white},
+  title={\ding{228}\ Point clé},
+  colbacktitle=AppBlue,
+  toptitle=4pt, bottomtitle=4pt,
+  left=12pt, right=10pt, top=4pt, bottom=8pt,
+  #1
+}
+
+% Box violette — Intelligence Artificielle
+\newtcolorbox{iabox}[1][]{
+  enhanced, breakable,
+  colback=AppLightViolet,
+  colframe=AppViolet,
+  leftrule=4pt, toprule=0.5pt, rightrule=0.5pt, bottomrule=0.5pt,
+  arc=3pt,
+  fonttitle=\bfseries\small\color{white},
+  title={\ding{72}\ Intelligence Artificielle},
+  colbacktitle=AppViolet,
+  toptitle=4pt, bottomtitle=4pt,
+  left=12pt, right=10pt, top=4pt, bottom=8pt,
+  #1
+}
+
+% Box grise — Définition
+\newtcolorbox{defbox}[2][]{
+  enhanced, breakable,
+  colback=gray!4,
+  colframe=AppSlate!35,
+  leftrule=4pt, toprule=0.5pt, rightrule=0.5pt, bottomrule=0.5pt,
+  arc=3pt,
+  fonttitle=\bfseries\small\color{white},
+  title={\ding{118}\ Définition : #2},
+  colbacktitle=AppSlate!80,
+  toptitle=4pt, bottomtitle=4pt,
+  left=12pt, right=10pt, top=4pt, bottom=8pt,
+  #1
+}
+
+% Box verte — Note importante / Résultat
+\newtcolorbox{notebox}[1][]{
+  enhanced, breakable,
+  colback=AppGreen!6,
+  colframe=AppGreen,
+  leftrule=4pt, toprule=0.5pt, rightrule=0.5pt, bottomrule=0.5pt,
+  arc=3pt,
+  fonttitle=\bfseries\small\color{white},
+  title={\ding{52}\ Note},
+  colbacktitle=AppGreen!80!black,
+  toptitle=4pt, bottomtitle=4pt,
+  left=12pt, right=10pt, top=4pt, bottom=8pt,
+  #1
+}
+
+% ── Hyperliens ───────────────────────────────────────────────
+\usepackage[colorlinks=true,
+            linkcolor=AppBlue,
+            citecolor=AppBlue,
+            urlcolor=AppViolet,
+            bookmarks=true,
+            bookmarksopen=true,
+            pdftitle={Rapport de PFE — Plateforme de gestion d'entreprise},
+            pdfauthor={Asmae Zouggari},
+            pdfsubject={Stage de fin d'études}]{hyperref}
+\usepackage{bookmark}
+
+% ── Divers ──────────────────────────────────────────────────
+\usepackage{url}
+\usepackage{lipsum}
+
+% ── En-têtes / pieds de page ─────────────────────────────────
+\usepackage{fancyhdr}
+\usepackage[fit]{truncate}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{%
+  \small\itshape\color{AppSlate!70}%
+  \truncate{0.72\textwidth}{\nouppercase{\leftmark}}}
+\fancyhead[R]{%
+  \colorbox{AppBlue}{\makebox[0.45cm]{\textcolor{white}{\bfseries\small\thepage}}}}
+\fancyfoot[C]{}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\footrulewidth}{0pt}
+\makeatletter
+\renewcommand{\headrule}{%
+  {\color{AppBlue!30}\hrule\@height\headrulewidth\@width\headwidth}%
+  \vskip-\headrulewidth}
+\makeatother
+
+% ── Styles de chapitres ──────────────────────────────────────
+\usepackage{needspace}
+\usepackage{titlesec}
+
+% Chapitre : bandeau coloré + grand numéro + double filet dessous
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries}
+  {%
+    \begin{tikzpicture}[baseline=(current bounding box.south)]
+      % Bloc principal bleu
+      \fill[AppBlue]   (0,0)     rectangle (1.25cm, 1.9cm);
+      % Séparateur violet
+      \fill[AppViolet] (1.25cm,0) rectangle (1.55cm, 1.9cm);
+      % Zone droite avec dégradé
+      \fill[AppBlue!12, path fading=east] (1.55cm,0) rectangle (\linewidth, 1.9cm);
+      % Lignes décoratives dans la zone droite
+      \draw[AppBlue!35, line width=0.4pt] (1.75cm,0.22cm) -- (\linewidth-0.3cm,0.22cm);
+      \draw[AppBlue!35, line width=0.4pt] (1.75cm,1.68cm) -- (\linewidth-0.3cm,1.68cm);
+      % Grand numéro
+      \node[white, font=\fontsize{42}{42}\selectfont\bfseries,
+            anchor=center] at (0.625cm, 0.95cm) {\thechapter};
+      % Étiquette "CHAPITRE"
+      \node[AppViolet!40, font=\fontsize{6}{6}\selectfont\bfseries,
+            anchor=south west] at (1.75cm, 0.28cm)
+            {\MakeUppercase{\chaptertitlename}};
+    \end{tikzpicture}%
+  }
+  {-4pt}
+  {\Huge\color{AppSlate}\raggedright}
+  [\vspace{4pt}{\color{AppBlue}\titlerule[2pt]}%
+   \vspace{1pt}{\color{AppBlue!22}\titlerule[0.6pt]}\vspace{8pt}]
+
+\titlespacing*{\chapter}{0pt}{-18pt}{20pt}
+
+% Section : numéro sur fond bleu + double filet dessous
+\titleformat{\section}
+  {\normalfont\large\bfseries\color{AppSlate}}
+  {\colorbox{AppBlue}{\textcolor{white}{\footnotesize\bfseries\ \thesection\ }}}{9pt}{}
+  [\vspace{2pt}{\color{AppBlue}\titlerule[1.5pt]}%
+   \vspace{0.5pt}{\color{AppBlue!22}\titlerule[0.5pt]}]
+
+\titlespacing*{\section}{0pt}{22pt}{10pt}
+
+% Sous-section : numéro dans une boîte violette claire
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries\color{AppSlate}}
+  {\colorbox{AppViolet!16}{\textcolor{AppViolet}{\small\bfseries\ \thesubsection\ }}}{8pt}{}
+
+\titlespacing*{\subsection}{0pt}{16pt}{5pt}
+
+% Sous-sous-section : puce + numéro + filet fin
+\titleformat{\subsubsection}
+  {\normalfont\small\bfseries\color{AppSlate}}
+  {\textcolor{AppBlue!70}{\ding{118}}\hspace{5pt}\thesubsubsection}{6pt}{}
+  [\vspace{-1pt}{\color{AppBlue!18}\titlerule[0.5pt]}\vspace{3pt}]
+
+\titlespacing*{\subsubsection}{0pt}{12pt}{4pt}
+
+% ── Commandes utilitaires ────────────────────────────────────
+\newcommand{\thead}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\thcell}[1]{\cellcolor{AppBlue!10}\textbf{#1}}
+
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\placeholder}[1]{%
+  \begin{center}
+    \fbox{\begin{minipage}{0.85\textwidth}\centering\vspace{1.5cm}
+      \textit{Capture d'écran : #1}\vspace{1.5cm}
+    \end{minipage}}
+  \end{center}}
+\newcommand{\placeholderfig}[2][10cm]{%
+  \begin{figure}[H]\centering
+    \fbox{\begin{minipage}[c][5cm]{#1}\centering
+      \large\textit{[#2]}
+    \end{minipage}}
+    \caption{#2}
+  \end{figure}}
+\newcommand{\module}[1]{\textbf{\textcolor{AppBlue}{#1}}}
+\newcommand{\code}[1]{{\small\ttfamily\textcolor{AppBlue!85!black}{#1}}}
+\newcommand{\role}[1]{\textsc{#1}}
+\newcommand{\api}[2]{\texttt{\textbf{\textcolor{AppGreen}{#1}}\ \textcolor{AppSlate}{#2}}}
+\newcommand{\entreprise}{\textbf{Ecoprec}}
+
+% ── Numérotation des figures/tableaux par chapitre ──────────
+\usepackage{chngcntr}
+\counterwithin{figure}{chapter}
+\counterwithin{table}{chapter}
+\AtBeginDocument{\counterwithin{lstlisting}{chapter}}
+
+% ── Style page de chapitre (plain) ──────────────────────────
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\color{AppSlate!60}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}

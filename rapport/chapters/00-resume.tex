@@ -1,0 +1,74 @@
+% ============================================================
+%  RÉSUMÉ (Français)
+% ============================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\thispagestyle{plain}
+
+\begin{tcolorbox}[
+  enhanced, arc=3pt,
+  colback=AppLightBlue,
+  colframe=AppBlue,
+  leftrule=5pt, toprule=0.5pt, rightrule=0.5pt, bottomrule=0.5pt,
+  left=14pt, right=12pt, top=10pt, bottom=10pt
+]
+  \textbf{Titre :} Conception et développement d'une plateforme de gestion d'entreprise
+  avec intelligence artificielle intégrée.\\[4pt]
+  \textbf{Auteure :} Asmae Zouggari\\[2pt]
+  \textbf{Encadrant pédagogique :} Pr. EL MEZOUARY Ali\\[2pt]
+  \textbf{Encadrant professionnel :} Mme. Fatima Zahra Ech-chahbi\\[2pt]
+  \textbf{Année :} 2025--2026
+\end{tcolorbox}
+
+\bigskip
+
+Ce projet a été réalisé dans le cadre d'un stage de trois mois au sein de
+\textit{Ecoprec}. Pendant ce stage, j'ai identifié deux problèmes principaux
+qui freinaient le travail au quotidien.
+
+Le premier problème est la \textbf{gestion des documents}. Les contrats, factures et dossiers
+du personnel sont stockés sous forme de papiers. Retrouver un document précis prend beaucoup
+de temps, et rien ne permet d'analyser ou d'extraire automatiquement les informations qu'ils
+contiennent.
+
+Le deuxième problème concerne le \textbf{suivi des tâches entre équipes}. Quand un employé
+commence une tâche et doit la passer à quelqu'un d'un autre département pour la terminer,
+ce transfert se fait souvent par e-mail ou à l'oral. Il n'y a aucune trace de qui a fait
+quoi, et les responsables n'ont pas de vue claire sur l'avancement du travail.
+
+Pour répondre à ces problèmes, j'ai développé une \textbf{application desktop de gestion
+d'entreprise}. Elle est construite sur trois couches : une interface graphique en
+\textbf{Electron/React}, un serveur \textbf{Node.js/Express} pour la logique métier, et une
+base de données \textbf{PostgreSQL} gérée avec \textbf{Prisma}. L'ensemble du code est écrit
+en \textbf{TypeScript}.
+
+L'application regroupe dix-neuf interfaces fonctionnelles : gestion des documents (GED)
+avec analyse IA automatique, gestion des tâches et projets (Kanban, Gantt, génération IA
+de tâches), ressources humaines (employés, contrats, congés, présences), tableaux de bord
+personnalisés par rôle, messagerie interne, calendrier et réunions, organigramme dynamique,
+journal de travail, analytics, rapports IA en langage naturel, gestion des équipes et
+bien d'autres.
+
+Le point fort du projet est la couche \textbf{intelligence artificielle}. Elle est conçue
+pour fonctionner avec plusieurs services IA différents (Groq, Gemini, Ollama en local,
+OpenAI) qu'on peut changer simplement en modifiant une variable de configuration. Cette IA
+analyse les documents automatiquement, génère du contenu, et alimente un assistant chatbot
+qui répond aux questions des utilisateurs en se basant sur leurs propres données.
+
+La sécurité repose sur des tokens \textbf{JWT} et un système de rôles (\textbf{RBAC}) avec
+quatre niveaux : Administrateur, Responsable RH, Manager et Employé.
+
+\bigskip
+\begin{center}
+\begin{tcolorbox}[
+  enhanced, arc=3pt,
+  colback=AppSlate!4, colframe=AppSlate!25,
+  leftrule=3pt, toprule=0.4pt, rightrule=0.4pt, bottomrule=0.4pt,
+  width=0.9\textwidth,
+  left=12pt, right=10pt, top=7pt, bottom=7pt
+]
+  \textbf{Mots-clés :} Gestion d'entreprise, GED, Electron, React,
+  Node.js, Prisma, PostgreSQL, RBAC, JWT, Intelligence Artificielle,
+  Kanban, TypeScript.
+\end{tcolorbox}
+\end{center}

@@ -64,7 +64,9 @@ async function buildContext(userId: string, role: string) {
   const nextWeek = new Date(today.getTime() + 7 * 86400000);
   const yearStart = new Date(now.getFullYear(), 0, 1);
 
-  const [myTasks, approvedLeaves, unreadNotifs, upcomingMeetings] = await Promise.all([
+  const tomorrow = new Date(today.getTime() + 86400000);
+
+  const [myTasks, approvedLeaves, myPendingLeaves, unreadNotifs, upcomingMeetings, todayAttendance] = await Promise.all([
     prisma.task.findMany({
       where: { assigneeId: userId },
       select: { title: true, status: true, priority: true, dueDate: true, project: { select: { name: true } } },
@@ -74,6 +76,11 @@ async function buildContext(userId: string, role: string) {
       where: { employee: { userId }, status: 'APPROUVE', startDate: { gte: yearStart } },
       select: { startDate: true, endDate: true, type: true },
     }),
+    prisma.leaveRequest.findMany({
+      where: { employee: { userId }, status: 'EN_ATTENTE' },
+      select: { startDate: true, endDate: true, type: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    }),
     prisma.notification.count({ where: { userId, isRead: false } }),
     prisma.meeting.findMany({
       where: {
@@ -82,6 +89,15 @@ async function buildContext(userId: string, role: string) {
       },
       select: { title: true, startAt: true, endAt: true, location: true },
       orderBy: { startAt: 'asc' },
+    }),
+    prisma.attendance.findMany({
+      where: { date: { gte: today, lt: tomorrow } },
+      select: {
+        status: true, checkIn: true, checkOut: true,
+        employee: { select: { user: { select: { fullName: true } } } },
+      },
+      orderBy: { checkIn: 'asc' },
+      take: 50,
     }),
   ]);
 
@@ -94,8 +110,31 @@ async function buildContext(userId: string, role: string) {
 
   const overdue = myTasks.filter((t) => t.dueDate && t.dueDate < today && t.status !== 'DONE');
 
+  const LEAVE_LABELS_FR: Record<string, string> = {
+    CONGE_PAYE: 'Congé payé', CONGE_SANS_SOLDE: 'Sans solde', MALADIE: 'Maladie',
+    MATERNITE: 'Maternité', PATERNITE: 'Paternité', AUTRE: 'Autre',
+  };
+
   const ctx: Record<string, unknown> = {
     date: now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    myPendingLeaves: myPendingLeaves.map((l) => ({
+      type: LEAVE_LABELS_FR[l.type] ?? l.type,
+      du: l.startDate.toLocaleDateString('fr-FR'),
+      au: l.endDate.toLocaleDateString('fr-FR'),
+      soumisLe: l.createdAt.toLocaleDateString('fr-FR'),
+    })),
+    todayAttendance: {
+      total: todayAttendance.length,
+      presents: todayAttendance.filter((a) => a.status === 'PRESENT').length,
+      absents: todayAttendance.filter((a) => a.status === 'ABSENT').length,
+      retards: todayAttendance.filter((a) => a.status === 'RETARD').length,
+      list: todayAttendance.map((a) => ({
+        employe: a.employee.user.fullName,
+        statut: a.status === 'PRESENT' ? 'Présent' : a.status === 'ABSENT' ? 'Absent' : a.status === 'RETARD' ? 'En retard' : 'Demi-journée',
+        arrivee: a.checkIn ? new Date(a.checkIn).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null,
+        depart: a.checkOut ? new Date(a.checkOut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null,
+      })),
+    },
     myTasks: myTasks.map((t) => ({
       title: t.title,
       status: t.status,
@@ -133,11 +172,32 @@ async function buildContext(userId: string, role: string) {
 
   if (role === 'RH') {
     const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const [pendingLeaves, expiringContracts] = await Promise.all([
-      prisma.leaveRequest.count({ where: { status: 'EN_ATTENTE' } }),
+    const [pendingLeavesList, expiringContracts] = await Promise.all([
+      prisma.leaveRequest.findMany({
+        where: { status: 'EN_ATTENTE' },
+        select: {
+          startDate: true, endDate: true, type: true,
+          employee: { select: { user: { select: { fullName: true } } } },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 15,
+      }),
       prisma.contract.count({ where: { isActive: true, endDate: { lte: monthEnd, gte: today } } }),
     ]);
-    ctx.rhContext = { pendingLeaves, expiringContracts };
+    const LEAVE_FR: Record<string, string> = {
+      CONGE_PAYE: 'Congé payé', CONGE_SANS_SOLDE: 'Sans solde', MALADIE: 'Maladie',
+      MATERNITE: 'Maternité', PATERNITE: 'Paternité', AUTRE: 'Autre',
+    };
+    ctx.rhContext = {
+      pendingLeaves: pendingLeavesList.length,
+      pendingLeavesList: pendingLeavesList.map((l) => ({
+        employe: l.employee.user.fullName,
+        type: LEAVE_FR[l.type] ?? l.type,
+        du: l.startDate.toLocaleDateString('fr-FR'),
+        au: l.endDate.toLocaleDateString('fr-FR'),
+      })),
+      expiringContracts,
+    };
   }
 
   if (role === 'ADMIN') {
@@ -157,16 +217,17 @@ async function buildContext(userId: string, role: string) {
 function detectIntent(msg: string): string | null {
   const l = msg.toLowerCase();
   const has = (...terms: string[]) => terms.some((t) => l.includes(t));
+  if (has('bonjour', 'bonsoir', 'salut', 'hello', 'hi ')) return 'greeting';
   if (has('aide', 'help', 'que peux-tu', 'tu fais quoi', 'quoi faire', 'fonctionnalit')) return 'help';
   if (has('tâche', 'tache', 'task', 'retard', 'en cours', 'à faire', 'todo')) return 'tasks';
-  if (has('solde', 'congé', 'conge', 'vacance', 'rti', 'jour', 'reste')) return 'leaves';
+  if (has('en attente', 'attente de validation', 'valider', 'approuver', 'à approuver')) return 'leaves_pending';
+  if (has('solde', 'jours restants', 'jours disponibles', 'quota') || (has('congé', 'conge', 'vacance') && has('combien', 'reste', 'solde'))) return 'leaves';
   if (has('notification', 'notif', 'alerte', 'message non lu')) return 'notifications';
   if (has('réunion', 'reunion', 'meeting', 'rendez-vous', 'agenda', 'calendrier')) return 'meetings';
   if (has('équipe', 'equipe', 'team', 'collaborateur', 'membre')) return 'team';
   if (has('projet', 'project')) return 'projects';
   if (has('présence', 'presence', 'attendance', 'feuille', 'pointage')) return 'attendance';
   if (has('contrat', 'contract', 'expire', 'expir')) return 'contracts';
-  if (has('bonjour', 'bonsoir', 'salut', 'hello', 'hi ')) return 'greeting';
   return null;
 }
 
@@ -177,6 +238,16 @@ function shortcutReply(intent: string, ctx: Record<string, unknown>): string {
   const meetings = (ctx.upcomingMeetings as any[]) ?? [];
 
   switch (intent) {
+    case 'greeting': {
+      const overdueTasks = (ctx.overdueTasks as string[]) ?? [];
+      const meetings = (ctx.upcomingMeetings as any[]) ?? [];
+      let msg = 'Bonjour ! Je suis votre assistant. Comment puis-je vous aider ?';
+      const hints: string[] = [];
+      if (overdueTasks.length) hints.push(`⚠️ Vous avez **${overdueTasks.length} tâche(s) en retard**`);
+      if (meetings.length) hints.push(`📅 **${meetings.length} réunion(s)** prévue(s) cette semaine`);
+      if (hints.length) msg += '\n\n' + hints.join('\n');
+      return msg;
+    }
     case 'tasks': {
       if (!tasks.length) return 'Vous n\'avez aucune tâche assignée pour le moment. ✅';
       const active = tasks.filter((t: any) => t.status !== 'DONE');
@@ -187,8 +258,31 @@ function shortcutReply(intent: string, ctx: Record<string, unknown>): string {
       if (overdue.length) reply += `\n\n⚠️ **${overdue.length} en retard** : ${overdue.join(', ')}`;
       return reply;
     }
+    case 'leaves_pending': {
+      const rh = ctx.rhContext as any;
+      const myPending = (ctx.myPendingLeaves as any[]) ?? [];
+      if (rh?.pendingLeavesList?.length) {
+        const list = (rh.pendingLeavesList as any[])
+          .map((l: any) => `- **${l.employe}** — ${l.type} du ${l.du} au ${l.au}`)
+          .join('\n');
+        return `**${rh.pendingLeaves} demande(s) de congés en attente de validation :**\n\n${list}\n\nRendez-vous dans la section **RH → Congés** pour les approuver ou refuser.`;
+      }
+      if (myPending.length) {
+        const list = myPending.map((l: any) => `- ${l.type} du ${l.du} au ${l.au} *(soumis le ${l.soumisLe})*`).join('\n');
+        return `Vous avez **${myPending.length} demande(s) de congés en attente** :\n\n${list}`;
+      }
+      return 'Aucune demande de congé en attente de validation pour le moment.';
+    }
     case 'leaves':
       return `**Solde de congés payés (${new Date().getFullYear()}) :**\n- Jours utilisés : **${bal.used}**\n- Jours restants : **${bal.remaining}** / ${bal.total}`;
+    case 'attendance': {
+      const att = ctx.todayAttendance as { total: number; presents: number; absents: number; retards: number; list: any[] } | undefined;
+      if (!att || att.total === 0) return 'Aucune donnée de présence enregistrée pour aujourd\'hui. Rendez-vous dans **RH → Présence** pour saisir les pointages.';
+      const lines = att.list.slice(0, 15).map((a: any) =>
+        `- **${a.employe}** — ${a.statut}${a.arrivee ? ` (arrivée ${a.arrivee}${a.depart ? `, départ ${a.depart}` : ''})` : ''}`
+      );
+      return `**Présences du jour (${att.total} enregistrement(s)) :**\n✅ ${att.presents} présent(s) · ⚠️ ${att.retards} retard(s) · ❌ ${att.absents} absent(s)\n\n${lines.join('\n')}`;
+    }
     case 'notifications': {
       const n = (ctx.unreadNotifications as number) ?? 0;
       return n === 0

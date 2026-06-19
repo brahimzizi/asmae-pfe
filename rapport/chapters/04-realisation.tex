@@ -1,0 +1,1225 @@
+% ============================================================
+%  CHAPITRE 4 — RÉALISATION ET MISE EN ŒUVRE
+% ============================================================
+\chapter{Réalisation et mise en \oe uvre}
+
+\section*{Introduction}
+Ce chapitre présente l'application telle qu'elle a été concrètement développée.
+Après un rappel de l'environnement technique, nous parcourons l'ensemble des modules
+réalisés à travers leurs interfaces et leurs fonctionnalités, puis nous terminons par
+les résultats des tests de validation.
+
+% ------------------------------------------------------------------
+\section{Environnement de développement}
+% ------------------------------------------------------------------
+
+\begin{table}[H]
+\centering
+\caption{Environnement de développement}
+\label{tab:env-dev}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{3.8cm} L{3.5cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Outil} & \thead{Version} & \thead{Utilisation} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  Windows 11          & 22H2          & Système d'exploitation de développement \\
+  Node.js             & 20.x          & Environnement d'exécution JavaScript \\
+  Visual Studio Code  & Dernière      & Éditeur de code principal \\
+  Git / GitHub        & 2.x           & Gestion de version et collaboration \\
+  Postman             & Dernière      & Tests des endpoints API \\
+  Neon (PostgreSQL)   & 16.x          & Base de données cloud PostgreSQL managée \\
+  Prisma Studio       & 6.x           & Interface visuelle de la base de données \\
+  npm (workspaces)    & 10.x          & Gestionnaire de paquets monorepo \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Technologies utilisées}
+% ------------------------------------------------------------------
+
+Le tableau~\ref{tab:stack} récapitule l'ensemble des technologies retenues avec leur
+version. Le \textit{frontend} repose sur React, TypeScript, Vite, Tailwind CSS et
+TanStack Query ; le \textit{backend} sur Express et Prisma au-dessus de PostgreSQL,
+le tout empaqueté en application desktop avec Electron.
+
+\begin{table}[H]
+\centering
+\caption{Stack technologique complète avec versions}
+\label{tab:stack}
+{\arrayrulecolor{AppBlue!30}
+\begin{tabularx}{\textwidth}{L{2.7cm} L{3.3cm} L{1.8cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Couche} & \thead{Technologie} & \thead{Version} & \thead{Rôle} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \rowcolor{AppViolet!8}\multirow{5}{=}{\textbf{Frontend}}
+    & React           & 18.3  & Construction de l'interface utilisateur \\
+    \rowcolor{AppViolet!8}& TypeScript      & 5.7   & Typage statique, fiabilité du code \\
+    \rowcolor{AppViolet!8}& Vite            & 6.0   & Bundler et serveur de développement \\
+    \rowcolor{AppViolet!8}& Tailwind CSS    & 4.0   & Styles utilitaires et mise en page \\
+    \rowcolor{AppViolet!8}& TanStack Query  & 5.62  & Cache et synchronisation des données API \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppSlate!6}Desktop
+    & Electron        & ---   & Fenêtre desktop, menus, packaging \code{.exe} \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppBlue!8}\multirow{5}{=}{\textbf{UI / Libs}}
+    & Recharts        & 3.8   & Graphiques analytics (barres, courbes, camemberts) \\
+    \rowcolor{AppBlue!8}& dnd-kit         & 6.3   & Glisser-déposer du tableau Kanban \\
+    \rowcolor{AppBlue!8}& react-markdown  & 10.1  & Rendu Markdown (chatbot, rapports IA) \\
+    \rowcolor{AppBlue!8}& jsPDF           & 4.2   & Export des rapports en PDF \\
+    \rowcolor{AppBlue!8}& lucide-react    & ---   & Bibliothèque d'icônes SVG \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppGreen!7}\multirow{7}{=}{\textbf{Backend}}
+    & Node.js         & 20.x  & Environnement d'exécution serveur \\
+    \rowcolor{AppGreen!7}& Express         & 4.21  & Framework API REST \\
+    \rowcolor{AppGreen!7}& Prisma ORM      & 6.2   & Accès typé à la base de données \\
+    \rowcolor{AppGreen!7}& JWT             & 9.0   & Authentification par token \\
+    \rowcolor{AppGreen!7}& bcrypt          & 6.0   & Hachage sécurisé des mots de passe \\
+    \rowcolor{AppGreen!7}& Multer          & 2.1   & Gestion des uploads de fichiers \\
+    \rowcolor{AppGreen!7}& node-cron       & 4.2   & Tâches planifiées (alertes, rappels) \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppSlate!6}\multirow{2}{=}{\textbf{Base de données}}
+    & PostgreSQL      & 16.x  & Système de gestion de base de données \\
+    \rowcolor{AppSlate!6}& Neon            & ---   & Hébergement cloud PostgreSQL \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppViolet!8}\multirow{4}{=}{\textbf{Intelligence IA}}
+    & Groq SDK        & 6.44  & Accès au modèle Llama 3.3 70B via Groq \\
+    \rowcolor{AppViolet!8}& @google/genai   & 2.8   & Accès à Google Gemini \\
+    \rowcolor{AppViolet!8}& Ollama          & ---   & LLM local sans connexion internet \\
+    \rowcolor{AppViolet!8}& pdf-parse       & 1.1   & Extraction du texte des fichiers PDF \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppSlate!6}Tests
+    & Vitest + Supertest & ---  & Tests unitaires et tests des routes HTTP \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Présentation des interfaces réalisées}
+% ------------------------------------------------------------------
+
+\subsection{Authentification et gestion des accès}
+
+La page de connexion constitue le point d'entrée unique de l'application.
+Elle présente un formulaire épuré avec deux champs : l'adresse email et le mot de passe.
+Un indicateur visuel signale si les identifiants saisis correspondent à un compte actif.
+En bas de la page, les quatre comptes de démonstration sont listés avec leurs rôles respectifs
+pour faciliter les tests lors de la soutenance.
+
+Dès la connexion réussie, le système génère un token JWT signé contenant l'identifiant
+et le rôle de l'utilisateur. Ce token est conservé localement et injecté automatiquement
+dans toutes les requêtes suivantes. La session reste active jusqu'à la déconnexion explicite
+ou l'expiration du token. Chaque route protégée de l'API vérifie ce token avant d'autoriser
+l'accès, et renvoie une erreur 401 ou 403 si la vérification échoue.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{login.png}
+  \caption{Page de connexion — formulaire d'authentification avec comptes de démonstration}
+  \label{fig:login}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Tableaux de bord personnalisés par rôle}
+
+L'application propose un tableau de bord différent pour chaque rôle. Le serveur détecte
+le rôle depuis le token JWT et retourne uniquement les données pertinentes pour cet utilisateur.
+Cette personnalisation permet à chaque collaborateur de trouver immédiatement les informations
+dont il a besoin sans être surchargé par des données qui ne le concernent pas.
+
+\subsubsection{Tableau de bord — Administrateur}
+
+Le tableau de bord de l'administrateur est le plus complet de l'application. Il s'ouvre
+sur une barre d'alertes intelligentes qui signale en temps réel les situations nécessitant
+une attention : congés en attente de validation, projets comportant des tâches en retard
+et contrats arrivant à expiration dans les trente prochains jours. Chaque alerte peut
+être ignorée individuellement.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-admin1.png}
+  \caption{Tableau de bord Admin (1/4) — alertes intelligentes et six indicateurs clés}
+  \label{fig:dashboard-admin1}
+\end{figure}
+
+En dessous des alertes se trouvent six indicateurs clés présentés sous forme de cartes
+colorées : le nombre total d'employés actifs, le nombre de managers, les projets en cours,
+le volume de documents avec leur taille cumulée, les demandes de congés en attente
+et les tâches ouvertes. Ces chiffres sont mis à jour en temps réel à chaque chargement.
+
+La section graphique propose quatre visualisations complémentaires réalisées avec Recharts :
+une courbe d'évolution des effectifs sur les six derniers mois, un diagramme circulaire
+de répartition des projets par statut, un graphique à barres horizontales de la productivité
+par département, et des barres empilées des présences mensuelles distinguant présents,
+absents et retards.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-admin2.png}
+  \caption{Tableau de bord Admin (2/4) — quatre graphiques d'activité et de productivité}
+  \label{fig:dashboard-admin2}
+\end{figure}
+
+La partie inférieure regroupe les widgets opérationnels : le fil d'activité récente qui
+liste les derniers documents uploadés et les tâches modifiées, les demandes de congés
+à traiter directement depuis le tableau de bord sans avoir à naviguer vers le module RH,
+la liste des documents récemment ajoutés, les contrats dont la date de fin approche
+dans les trente prochains jours, et les projets comportant des tâches en retard.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-admin3.png}
+  \caption{Tableau de bord Admin (3/4) — activité récente, congés à valider et contrats expirants}
+  \label{fig:dashboard-admin3}
+\end{figure}
+
+La colonne de droite du tableau de bord accueille trois outils. Le premier est
+le panneau \textbf{Insights \& Anomalies} : l'IA analyse les données de l'entreprise
+et produit automatiquement des observations structurées (avertissements, informations,
+recommandations) comme la surcharge d'un département ou un taux d'absentéisme inhabituel.
+Le second est le \textbf{Générateur de contenu IA} qui permet de produire en quelques
+secondes des documents professionnels à partir de quelques paramètres. Le troisième est
+le \textbf{Widget Bien-être} : chaque semaine, les employés évaluent leur bien-être
+au travail sur une échelle de 1 à 10 avec un commentaire libre ; les managers et
+administrateurs voient la moyenne de l'équipe et l'historique sous forme de courbe
+pour détecter les baisses de moral avant qu'elles n'affectent la productivité.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-admin4.png}
+  \caption{Tableau de bord Admin (4/4) — Insights IA, anomalies, générateur de contenu et widget bien-être}
+  \label{fig:dashboard-admin4}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{wellness-widget.png}
+  \caption{Widget Bien-être — saisie du score hebdomadaire et courbe de tendance de l'équipe}
+  \label{fig:wellness}
+\end{figure}
+
+\subsubsection{Tableau de bord — Responsable RH}
+
+Le tableau de bord du responsable RH est centré sur la gestion des ressources humaines.
+Il affiche en priorité quatre indicateurs spécifiques : le nombre d'employés actifs dans
+l'entreprise, les congés en attente de décision, les contrats qui expirent ce mois-ci
+et le nombre de présences enregistrées aujourd'hui. Des boutons d'action rapide permettent
+d'accéder directement aux modules concernés en un seul clic.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-rh1.png}
+  \caption{Tableau de bord RH (1/2) — indicateurs RH et raccourcis vers les modules}
+  \label{fig:dashboard-rh1}
+\end{figure}
+
+La partie inférieure du tableau de bord RH liste les demandes de congés les plus récentes
+avec leur statut, ainsi qu'un résumé des présences du jour sous forme de compteurs
+(présents, absents, retards). Cela permet au responsable d'avoir une vue d'ensemble
+de la situation sans avoir à consulter plusieurs pages différentes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-rh2.png}
+  \caption{Tableau de bord RH (2/2) — demandes de congés récentes et présences du jour}
+  \label{fig:dashboard-rh2}
+\end{figure}
+
+\subsubsection{Tableau de bord — Manager}
+
+Le tableau de bord du manager est orienté vers le suivi de l'équipe et des projets.
+Il affiche les projets dont il est responsable avec leur avancement global en pourcentage,
+le nombre de tâches terminées sur le total, et une indication visuelle des tâches en retard.
+Des raccourcis vers les pages Tâches, Analytics, Calendrier et Ressources Humaines
+sont également disponibles pour une navigation rapide.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-manager1.png}
+  \caption{Tableau de bord Manager (1/2) — projets de l'équipe et avancement global}
+  \label{fig:dashboard-manager1}
+\end{figure}
+
+La seconde partie liste les tâches prioritaires en cours avec leur priorité (urgente, haute,
+moyenne, basse) et leur date d'échéance. Un widget liste les membres de l'équipe supervisée
+avec leur charge de travail actuelle. Comme pour l'administrateur, le générateur de contenu
+IA est disponible dans la colonne de droite pour produire des résumés de projet ou
+des descriptions de tâches.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-manager2.png}
+  \caption{Tableau de bord Manager (2/2) — tâches prioritaires, membres de l'équipe et générateur IA}
+  \label{fig:dashboard-manager2}
+\end{figure}
+
+\subsubsection{Tableau de bord — Employé}
+
+Le tableau de bord de l'employé est conçu pour recentrer chaque collaborateur sur ses
+propres responsabilités sans surcharge d'information. Il présente en haut quatre
+indicateurs personnels : le nombre de tâches actives qui lui sont assignées, ses tâches
+urgentes ou en retard, son solde de congés restants et le nombre de notifications non lues.
+
+La section principale affiche la liste de ses tâches en cours avec leur projet, leur priorité
+et leur date d'échéance. Un indicateur de progression par tâche permet à l'employé de
+visualiser son avancement global d'un coup d'œil. Les tâches en retard sont mises en
+évidence en rouge pour attirer l'attention.
+
+La partie inférieure propose trois widgets : la liste des prochaines réunions auxquelles
+il est convié (avec rappel automatique une heure avant), les derniers documents mis à sa
+disposition par son équipe, et ses dernières demandes de congé avec leur statut actuel
+(En attente, Approuvé, Refusé). Le \textbf{Widget Bien-être} est également accessible
+depuis ce tableau de bord pour saisir son évaluation hebdomadaire.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-employe1.png}
+  \caption{Tableau de bord Employé (1/4) — quatre indicateurs personnels et tâches en cours}
+  \label{fig:dashboard-employe1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-employe2.png}
+  \caption{Tableau de bord Employé (2/4) — suivi de l'avancement et tâches prioritaires}
+  \label{fig:dashboard-employe2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-employe3.png}
+  \caption{Tableau de bord Employé (3/4) — prochaines réunions et documents partagés}
+  \label{fig:dashboard-employe3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{dashboard-employe4.png}
+  \caption{Tableau de bord Employé (4/4) — demandes de congé et widget Bien-être}
+  \label{fig:dashboard-employe4}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module GED — Gestion Électronique des Documents}
+
+Le module GED centralise l'ensemble des documents de l'entreprise dans une interface
+structurée. La page principale affiche les fichiers sous forme de liste avec pour chaque
+document son titre, sa catégorie, ses tags, sa taille, sa date d'upload et le nom de
+l'utilisateur qui l'a déposé.
+
+En haut de la page, une barre de recherche permet de retrouver un document par mot-clé
+dans son titre ou sa description. Deux menus déroulants filtrent les résultats par
+catégorie et par tag. Le bouton d'upload déclenche une boîte de dialogue permettant
+de glisser-déposer un fichier ou de le sélectionner depuis l'explorateur. Les formats
+acceptés sont les PDF, les images (JPEG, PNG) et les documents Word, avec une taille
+maximale de 50 Mo par fichier.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ged-liste.png}
+  \caption{Module GED — liste des documents avec barre de recherche, filtres et bouton d'upload}
+  \label{fig:ged-liste}
+\end{figure}
+
+Dès qu'un document est uploadé, une analyse IA se lance automatiquement en arrière-plan.
+Le texte du fichier est extrait puis envoyé au modèle de langage. Le résultat apparaît
+dans un panneau dédié directement sur la page du document, accessible depuis la liste GED.
+
+\subsubsection{Panneau d'analyse IA des documents}
+
+Le panneau d'analyse IA est intégré à chaque fiche document sous forme d'un bloc
+dépliable. Lorsqu'on le développe, il affiche les résultats produits par le modèle
+de langage : un \textbf{résumé synthétique} du contenu du document rédigé en français,
+la \textbf{catégorie proposée} automatiquement (contrat, facture, rapport, etc.),
+un \textbf{score de confiance} exprimé en pourcentage (vert au-dessus de 80 \%,
+orange entre 50 et 80 \%, rouge en dessous), et la liste des \textbf{champs extraits}
+propres au type de document, comme le montant total, la date d'échéance et le
+nom du fournisseur pour une facture.
+
+Si aucune analyse n'a encore été effectuée, ou si l'utilisateur souhaite relancer
+une analyse avec un modèle plus récent, un bouton \og Analyser \fg{} déclenche
+manuellement une nouvelle analyse. Un système de polling interroge l'API toutes les
+8 secondes pendant 90 secondes maximum pour afficher le résultat dès qu'il est prêt.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ged-ai-analysis.png}
+  \caption{GED — panneau d'analyse IA : résumé, catégorie, score de confiance et champs extraits}
+  \label{fig:ged-ai}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module Tâches et Projets}
+
+\subsubsection{Liste des projets}
+
+La page Tâches s'ouvre sur la liste de tous les projets de l'entreprise. Chaque projet
+est représenté par une carte affichant son nom, sa description, la couleur qui lui est
+associée, son statut (Actif, En pause, Terminé ou Annulé), le nom du manager responsable,
+le nombre de membres de l'équipe et une barre de progression indiquant le ratio
+de tâches terminées sur le total. Des filtres rapides par statut permettent de restreindre
+l'affichage. Les administrateurs et managers peuvent créer un nouveau projet via le bouton
+dédié ou à partir d'un modèle prédéfini.
+
+Un clic sur un projet ouvre directement son tableau Kanban avec toutes les tâches
+qui lui sont associées.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{taches-projets.png}
+  \caption{Tâches — liste des projets avec avancement, statut et bouton de création}
+  \label{fig:taches-projets}
+\end{figure}
+
+\subsubsection{Génération de tâches par IA}
+
+Depuis le Kanban d'un projet, un bouton \og Générer des tâches avec l'IA \fg{} ouvre
+une fenêtre modale permettant de créer automatiquement un plan de tâches à partir d'un
+objectif décrit en langage naturel. L'utilisateur saisit l'objectif du projet en une ou
+deux phrases, puis l'IA génère une liste structurée de tâches avec pour chacune un titre,
+une description, un niveau de priorité (Haute, Moyenne ou Basse) et un décalage en jours
+par rapport à la date de création.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{generate-tasks-ia.png}
+  \caption{Tâches — étape 1 : saisie de l'objectif pour la génération IA de tâches}
+  \label{fig:generate-tasks-input}
+\end{figure}
+
+Un écran de révision permet ensuite d'examiner chaque tâche générée avant de les
+valider. L'utilisateur peut supprimer les tâches non pertinentes ou modifier celles
+qui nécessitent un ajustement. La confirmation crée toutes les tâches retenues en une
+seule opération et les ajoute au Kanban du projet.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{generate-tasks-review.png}
+  \caption{Tâches — étape 2 : révision et validation des tâches générées par l'IA}
+  \label{fig:generate-tasks-review}
+\end{figure}
+
+\subsubsection{Tableau Kanban}
+
+L'interface de gestion des tâches est organisée autour d'un tableau Kanban à quatre
+colonnes représentant les étapes du cycle de vie d'une tâche : \textbf{À faire},
+\textbf{En cours}, \textbf{En révision} et \textbf{Terminé}. Chaque tâche est représentée
+par une carte affichant son titre, sa priorité signalée par un code couleur (rouge pour
+urgente, orange pour haute, bleu pour moyenne, gris pour basse), sa date d'échéance
+et le projet auquel elle appartient.
+
+L'utilisateur peut déplacer une tâche d'une colonne à l'autre par simple glisser-déposer.
+Le changement de statut est enregistré immédiatement en base de données. Un badge
+numérique en haut de chaque colonne indique le nombre de tâches qu'elle contient.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{taches-kanban.png}
+  \caption{Tableau Kanban — organisation des tâches par statut avec glisser-déposer}
+  \label{fig:kanban}
+\end{figure}
+
+\subsubsection{Tâches autonomes}
+
+La page Tâches propose un second onglet : \textbf{Tâches autonomes}. Contrairement
+aux tâches rattachées à un projet, les tâches autonomes sont des tâches personnelles
+ou transversales qui ne s'inscrivent dans aucun projet particulier. Elles sont organisées
+dans le même format Kanban à quatre colonnes (À faire, En cours, En révision, Terminé)
+et disposent des mêmes fonctionnalités (priorités, glisser-déposer, assignation).
+Cet onglet est particulièrement utile pour les administrateurs et les employés
+qui gèrent des actions récurrentes indépendantes de tout projet.
+
+La création d'une tâche autonome se fait via le bouton \og + Assigner une tâche \fg{}.
+Le formulaire demande un titre, une description (avec un lien \og Générer avec IA \fg{}
+qui rédige automatiquement la description à partir du titre), le niveau de priorité
+(Basse, Moyenne, Haute ou Urgente), le membre à qui assigner la tâche et la date
+d'échéance.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{taches-standalone-create.png}
+  \caption{Tâches autonomes — formulaire de création avec génération de description par IA}
+  \label{fig:taches-standalone-create}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{taches-standalone.png}
+  \caption{Tâches autonomes — Kanban après création : tâche visible dans la colonne "À faire"}
+  \label{fig:taches-standalone}
+\end{figure}
+
+\subsubsection{Livrables d'un projet}
+
+Au sein du Kanban de chaque projet, un troisième onglet \textbf{Livrables} permet
+de déposer et consulter les fichiers produits sur ce projet. L'onglet est accessible
+depuis la barre en haut à droite du projet, aux côtés des onglets Tableau et Gantt.
+
+Le formulaire de dépôt demande un titre (facultatif, le nom du fichier est utilisé
+par défaut), une catégorie libre (ex. Conception, Tests, Documentation), une description
+et le fichier à joindre. Cette catégorisation permet de regrouper les livrables par
+type pour faciliter leur retrouvaille.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{project-deliverables-form.png}
+  \caption{Livrables du projet — formulaire de dépôt d'un nouveau livrable avec catégorie}
+  \label{fig:deliverables-form}
+\end{figure}
+
+Une fois déposés, les livrables apparaissent regroupés par catégorie dans la liste.
+Chaque entrée affiche le nom du fichier, sa taille, la date de dépôt et le nom du membre
+qui l'a soumis. Un bouton de téléchargement permet à n'importe quel membre de l'équipe
+de récupérer le fichier directement. Cette fonctionnalité centralise les productions
+du projet (rapports, maquettes, exports) au même endroit que les tâches, sans avoir
+à passer par le module GED général.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{project-deliverables.png}
+  \caption{Livrables du projet — liste des fichiers déposés regroupés par catégorie}
+  \label{fig:deliverables}
+\end{figure}
+
+\subsubsection{Vue Gantt}
+
+En plus du Kanban, le module Tâches propose une vue Gantt accessible par un basculement
+d'onglet. Cette vue représente chaque tâche sous forme d'une barre horizontale positionnée
+sur un axe de temps. La longueur de la barre correspond à la durée planifiée entre
+la date de création et la date d'échéance. La couleur de chaque barre indique le statut
+de la tâche (gris pour \og À faire \fg{}, bleu pour \og En cours \fg{}, orange pour
+\og En révision \fg{}, vert pour \og Terminé \fg{}). Des flèches de navigation permettent
+de faire défiler la période affichée semaine par semaine. Cette vue est particulièrement
+utile pour les managers qui souhaitent visualiser la charge de travail sur une période
+donnée et détecter les chevauchements ou les périodes creuses.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{taches-gantt.png}
+  \caption{Vue Gantt — planification temporelle des tâches avec navigation par semaine}
+  \label{fig:gantt}
+\end{figure}
+
+\subsubsection{Détail d'une tâche}
+
+Un clic sur une tâche ouvre un panneau de détail complet. Ce panneau présente
+la description complète de la tâche, la priorité, la date d'échéance, le projet associé
+et l'utilisateur assigné. En dessous se trouve la section des commentaires qui permet
+à tous les membres du projet d'échanger des informations ou de laisser des notes.
+
+L'action de \textbf{transfert de tâche} est accessible depuis ce panneau pour l'employé
+assigné. Il peut sélectionner un collègue dans une liste déroulante et saisir une note
+explicative. Une fois le transfert validé, la tâche est réassignée et le nouveau responsable
+reçoit une notification automatique. L'historique complet des transferts successifs est
+conservé en base de données pour garantir la traçabilité.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{tache-detail.png}
+  \caption{Détail d'une tâche — commentaires, transfert inter-équipes et soumission du travail}
+  \label{fig:tache-detail}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module Ressources Humaines}
+
+Le module RH est organisé en quatre onglets accessibles depuis la même page :
+\textbf{Employés}, \textbf{Congés}, \textbf{Présence} et \textbf{Contrats}.
+Le niveau d'accès à chaque onglet dépend du rôle : les administrateurs et responsables RH
+ont accès à tous les onglets ; les managers voient les trois premiers ; les employés
+ne consultent que leurs propres congés.
+
+\subsubsection{Gestion des employés}
+
+L'onglet Employés affiche la liste complète de tous les collaborateurs de l'entreprise
+sous forme de tableau. Chaque ligne présente le nom complet de l'employé, son adresse email,
+son poste, le département auquel il est rattaché, son manager direct et son statut
+(actif ou inactif). Une barre de recherche en haut permet de filtrer les employés par nom
+ou par département.
+
+Un clic sur une ligne ouvre le panneau de détail de l'employé. Ce panneau présente
+toutes les informations de l'employé en lecture seule : données personnelles (téléphone,
+adresse, date de naissance), informations professionnelles (date d'embauche, poste, département,
+manager) et son contrat actuel s'il en possède un. Le responsable RH peut modifier ces
+informations directement depuis ce panneau.
+
+Le bouton \og Ajouter un employé \fg{} ouvre un formulaire de création complet
+comprenant les champs d'identité, les coordonnées, le poste, le département et l'affectation
+à un manager. Un compte utilisateur est créé simultanément pour permettre à l'employé
+de se connecter à l'application.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rh-employes.png}
+  \caption{RH — onglet Employés : liste complète des collaborateurs avec filtres}
+  \label{fig:rh-employes}
+\end{figure}
+
+Un clic sur une ligne ouvre le panneau de détail complet de l'employé. Ce panneau
+est organisé en deux sections : les \textbf{informations professionnelles} (poste,
+département, manager direct, date d'embauche, contrat actif) et les \textbf{informations
+personnelles} (téléphone, adresse, date de naissance). Le responsable RH peut modifier
+tous ces champs directement depuis ce panneau sans naviguer vers une autre page.
+Les modifications sont enregistrées en temps réel avec une confirmation visuelle.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rh-employes-details.png}
+  \caption{RH — panneau de détail d'un employé : informations professionnelles et personnelles}
+  \label{fig:rh-employes-details}
+\end{figure}
+
+\subsubsection{Suivi des présences (onglet RH)}
+
+L'onglet Présence permet de saisir et consulter les présences de l'équipe sans quitter
+la page RH. Il affiche un tableau listant les enregistrements de présence avec pour chaque
+ligne : le nom de l'employé, la date, le statut (Présent, Absent, Retard ou Demi-journée),
+l'heure d'entrée et l'heure de sortie. Un filtre par date permet de consulter les présences
+d'une journée spécifique.
+
+Le bouton \og Enregistrer une présence \fg{} ouvre un formulaire permettant de saisir
+manuellement la présence d'un employé pour une date donnée. Les managers peuvent ainsi
+corriger ou compléter les données de présence en dehors du module Assiduité dédié.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rh-presence.png}
+  \caption{RH — onglet Présence : saisie et consultation des présences de l'équipe}
+  \label{fig:rh-presence}
+\end{figure}
+
+\subsubsection{Gestion des congés}
+
+L'onglet Congés présente un tableau listant toutes les demandes de congés de l'entreprise.
+Chaque ligne indique le nom de l'employé, le type de congé (payé, sans solde, maladie,
+maternité ou autre), les dates de début et de fin, la date de soumission et le statut
+actuel de la demande (en attente, approuvé ou refusé). Les demandes en attente sont mises
+en avant avec un fond coloré pour faciliter leur identification.
+
+Le responsable RH peut prendre une décision directement depuis ce tableau en cliquant
+sur les boutons d'approbation ou de refus. La décision est enregistrée instantanément,
+le statut de la demande est mis à jour et une notification est envoyée automatiquement
+à l'employé concerné pour l'informer de la réponse.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rh-conges.png}
+  \caption{RH — gestion des demandes de congés avec workflow d'approbation}
+  \label{fig:rh-conges}
+\end{figure}
+
+\subsubsection{Gestion des contrats}
+
+L'onglet Contrats affiche en haut quatre statistiques globales présentées sous forme
+de compteurs : le nombre total de contrats actifs dans l'entreprise, les CDI actifs,
+les CDD actifs et les stages en cours. Ces chiffres donnent au responsable RH une
+vue d'ensemble immédiate de la structure contractuelle de l'entreprise.
+
+En dessous se trouve un tableau détaillé listant tous les contrats avec, pour chaque ligne :
+le nom et le poste de l'employé, le type de contrat, la date de début, la date de fin
+(ou \og En cours \fg{} si le contrat est à durée indéterminée), le salaire mensuel
+et un badge de statut vert pour les contrats actifs ou gris pour les contrats expirés.
+Deux menus de filtrage permettent de restreindre l'affichage par type de contrat
+ou par statut. Le bouton \og Ajouter un contrat \fg{} ouvre un formulaire permettant
+de créer un nouveau contrat pour n'importe quel employé de l'entreprise.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{rh-contrats.png}
+  \caption{RH — onglet Contrats avec statistiques globales et tableau consolidé}
+  \label{fig:rh-contrats}
+\end{figure}
+
+Un système d'alertes automatiques envoie une notification à chaque employé dont le contrat
+arrive à expiration dans les trente prochains jours. Cette alerte est déclenchée chaque
+matin par une tâche planifiée qui s'exécute en arrière-plan.
+
+% ------------------------------------------------------------------
+\subsection{Module Analytics}
+
+Le module Analytics offre une vision synthétique et chiffrée de l'activité globale de
+l'entreprise à travers des graphiques interactifs. Il est accessible aux administrateurs,
+responsables RH et managers, chacun voyant les données correspondant à son périmètre.
+
+La première vue présente les indicateurs généraux de l'entreprise sous forme de compteurs
+(documents totaux, tâches actives, employés, projets en cours), suivis de graphiques
+illustrant l'évolution de l'activité documentaire et la répartition des tâches par priorité.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{analytics1.png}
+  \caption{Analytics (1/3) — indicateurs globaux et graphiques d'activité documentaire}
+  \label{fig:analytics1}
+\end{figure}
+
+La deuxième vue est dédiée aux données des ressources humaines. Elle présente la répartition
+des congés par type sous forme de camembert, l'évolution mensuelle des présences avec
+distinction entre présents, absents et retards, ainsi que la productivité comparée
+des différents départements de l'entreprise.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{analytics2.png}
+  \caption{Analytics (2/3) — statistiques RH : congés par type, présences mensuelles, productivité}
+  \label{fig:analytics2}
+\end{figure}
+
+La troisième vue est consacrée aux projets. Elle affiche l'avancement global de tous
+les projets actifs, la répartition des tâches par statut et identifie les projets les plus
+actifs en termes de volume de travail accompli sur les dernières semaines.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{analytics3.png}
+  \caption{Analytics (3/3) — avancement des projets et répartition des tâches par statut}
+  \label{fig:analytics3}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module Rapports IA}
+
+Le module Rapports IA permet de générer des rapports d'activité professionnels à partir
+d'une simple question formulée en français. L'utilisateur n'a pas besoin de maîtriser
+un langage de requête particulier : il saisit sa demande en langage naturel, comme
+\og donne-moi un bilan des tâches de ce mois \fg{} ou \og analyse les présences et les
+absences de cette semaine \fg{}.
+
+L'interface propose également des suggestions de rapports prédéfinis sous forme de boutons
+rapides pour les cas d'usage les plus courants : bilan mensuel, état des projets,
+rapport RH ou analyse des performances. L'utilisateur peut aussi saisir une instruction
+entièrement personnalisée.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{Rapports-IA1.png}
+  \caption{Rapports IA (1/3) — saisie de la question et suggestions de rapports prédéfinis}
+  \label{fig:rapports-ia1}
+\end{figure}
+
+Une fois la demande soumise, le backend interroge la base de données pour extraire
+les données réelles de l'entreprise (projets, tâches, employés, congés, présences)
+et les injecte dans un prompt structuré envoyé au modèle de langage. Le rapport généré
+est affiché de façon structurée avec un en-tête comprenant le titre et la période couverte,
+suivi d'un résumé exécutif et d'une rangée de cartes KPI chacune présentant une valeur
+clé accompagnée de sa tendance (hausse, baisse ou stable) et d'un détail explicatif.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{Rapports-IA2.png}
+  \caption{Rapports IA (2/3) — rapport structuré avec en-tête, résumé exécutif et KPI}
+  \label{fig:rapports-ia2}
+\end{figure}
+
+Le rapport se poursuit avec des sections thématiques développant chaque point de l'analyse
+avec des données chiffrées et des explications rédigées. Il se termine par une conclusion
+et des recommandations concrètes. Un bouton d'export permet de télécharger le rapport
+complet au format PDF grâce à la bibliothèque jsPDF.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{Rapports-IA3.png}
+  \caption{Rapports IA (3/3) — sections analytiques, conclusion et export PDF}
+  \label{fig:rapports-ia3}
+\end{figure}
+
+Ce module est réservé aux rôles Administrateur, RH et Manager. Toutes les données
+incluses dans le rapport proviennent de la base de données réelle de l'entreprise,
+garantissant ainsi leur exactitude et leur actualité.
+
+% ------------------------------------------------------------------
+\subsection{Génération de contenu par IA}
+
+Le générateur de contenu IA est intégré directement dans les tableaux de bord des
+administrateurs et managers. Il permet de produire en quelques secondes des documents
+professionnels sans avoir à les rédiger manuellement.
+
+L'interface propose un menu de sélection du type de document à générer. Plusieurs types
+sont disponibles : description de tâche, offre d'emploi, réponse à une demande de congé,
+résumé de projet, rapport mensuel ou instruction entièrement libre. Selon le type choisi,
+des champs contextuels apparaissent pour recueillir les informations nécessaires
+à la génération (titre de la tâche et projet pour une description, poste et département
+pour une offre d'emploi, par exemple).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{generation-ia1.png}
+  \caption{Générateur de contenu IA (1/4) — sélection du type et saisie des paramètres}
+  \label{fig:gen-ia1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{generation-ia2.png}
+  \caption{Générateur de contenu IA (2/4) — envoi de la demande et indicateur de chargement}
+  \label{fig:gen-ia2}
+\end{figure}
+
+Une fois les paramètres renseignés, le clic sur le bouton \og Générer avec l'IA \fg{}
+déclenche l'appel au modèle de langage. Le résultat apparaît quelques secondes plus tard
+dans une zone de texte avec une mise en forme Markdown complète : titres, listes,
+paragraphes et emphases. Un bouton \og Copier \fg{} permet de récupérer le texte
+en un seul clic pour le coller dans n'importe quel autre outil.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{generation-ia3.png}
+  \caption{Générateur de contenu IA (3/4) — résultat affiché en Markdown avec mise en forme}
+  \label{fig:gen-ia3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{generation-ia4.png}
+  \caption{Générateur de contenu IA (4/4) — exemple de génération d'une offre d'emploi complète}
+  \label{fig:gen-ia4}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Assistant IA contextuel}
+
+L'assistant IA est accessible depuis toutes les pages de l'application via un bouton
+flottant positionné en bas à droite de l'écran. Un clic ouvre un panneau de conversation
+qui reste superposé à la page en cours sans interrompre le travail de l'utilisateur.
+
+L'assistant répond aux questions en s'appuyant sur les données réelles de l'utilisateur
+connecté : ses tâches en cours et en retard, son solde de congés, les présences du jour,
+les réunions prévues cette semaine et les notifications non lues. Ainsi, si l'utilisateur
+demande \og quelles sont mes tâches urgentes ?\fg{}, il reçoit la liste exacte de ses
+tâches avec leur priorité et leur échéance.
+
+Le système distingue deux niveaux de traitement : pour les questions fréquentes et bien
+identifiées (solde de congés, liste des tâches, présences du jour, réunions à venir),
+une réponse rapide est générée directement sans solliciter le modèle de langage,
+ce qui garantit une réponse quasi instantanée. Pour les questions complexes ou
+contextuelles, le modèle de langage est appelé avec les données de l'utilisateur injectées
+dans le prompt.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{chatbot.png}
+  \caption{Assistant IA contextuel — réponse basée sur les données réelles de l'utilisateur}
+  \label{fig:chatbot}
+\end{figure}
+
+L'utilisateur peut créer plusieurs conversations pour organiser ses échanges par thème.
+Le titre de chaque conversation est généré automatiquement à partir du premier message.
+Les conversations sont sauvegardées et restent consultables lors des prochaines connexions.
+
+% ------------------------------------------------------------------
+\subsection{Messagerie interne}
+
+Le module de messagerie permet aux membres de l'entreprise de communiquer directement
+au sein de l'application sans recourir à des outils externes. L'interface est organisée
+en deux colonnes : à gauche la liste de toutes les conversations (directes et groupes)
+avec un indicateur du nombre de messages non lus pour chacune ; à droite la fenêtre
+de discussion active.
+
+Les messages sont affichés sous forme de bulles colorées différenciant les messages
+envoyés (alignés à droite) et reçus (alignés à gauche). Chaque message indique l'heure
+d'envoi. L'envoi se fait en tapant le message et en appuyant sur la touche Entrée
+ou en cliquant le bouton d'envoi.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{chat.png}
+  \caption{Messagerie interne — liste des conversations et fenêtre de discussion}
+  \label{fig:chat}
+\end{figure}
+
+Tous les messages sont persistés en base de données et restent consultables à tout moment.
+Le compteur de messages non lus affiché dans la barre de navigation latérale se met à jour
+automatiquement à la réception d'un nouveau message.
+
+% ------------------------------------------------------------------
+\subsection{Calendrier et gestion des réunions}
+
+Le module Calendrier offre une vue mensuelle interactive de tous les événements liés à
+l'utilisateur. Les cases des jours contenant des événements affichent un point coloré
+ou le titre tronqué de l'événement. Un clic sur un jour ouvre le détail de tous
+les événements planifiés ce jour-là.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{calendrier1.png}
+  \caption{Calendrier — vue mensuelle avec événements et réunions de l'utilisateur}
+  \label{fig:calendrier1}
+\end{figure}
+
+La création d'une réunion se fait depuis un formulaire accessible en cliquant sur
+n'importe quel jour du calendrier ou via le bouton dédié. Ce formulaire demande
+le titre de la réunion, la date, les heures de début et de fin, le lieu, une description
+optionnelle et la liste des participants à inviter. Les participants sont sélectionnés
+depuis la liste complète des utilisateurs de l'entreprise. Une notification est
+automatiquement envoyée à chaque participant invité dès la validation du formulaire.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{calendrier_reunion.png}
+  \caption{Calendrier — formulaire de création d'une réunion avec invitation de participants}
+  \label{fig:calendrier-reunion}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Organigramme de l'entreprise}
+
+L'organigramme représente visuellement la structure hiérarchique de l'entreprise.
+Chaque employé est représenté par un nœud affichant ses initiales (ou sa photo de profil),
+son nom complet, son rôle dans le système et son poste dans l'entreprise. Les lignes
+reliant les nœuds représentent les relations de supervision entre un manager et ses
+subordonnés directs.
+
+La hiérarchie est construite dynamiquement à partir des données réelles de la base
+de données. Tout changement d'affectation (nouvel employé, changement de manager,
+réorganisation) est automatiquement reflété dans l'organigramme dès la prochaine
+consultation. L'arbre peut être parcouru horizontalement pour les grandes entreprises
+avec de nombreux niveaux hiérarchiques.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{organigramme.png}
+  \caption{Organigramme — visualisation dynamique de la hiérarchie de l'entreprise}
+  \label{fig:organigramme}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module Assiduité}
+
+Le module Assiduité est une page dédiée à la gestion des présences, accessible uniquement
+aux administrateurs et responsables RH. Il est organisé en deux onglets : \textbf{Aujourd'hui}
+et \textbf{Historique}.
+
+L'onglet \textbf{Aujourd'hui} présente un tableau de présence en temps réel pour la journée
+en cours. Chaque ligne correspond à un employé de l'entreprise et affiche son nom, son
+département, son statut de présence actuel et les heures d'entrée et de sortie enregistrées.
+Le responsable peut modifier directement le statut de chaque employé via un menu déroulant
+proposant quatre options : Présent, Absent, Retard et Demi-journée. Les heures d'entrée
+et de sortie peuvent également être saisies ou corrigées. Un bouton \og Enregistrer \fg{}
+valide toutes les modifications en une seule opération. Un bouton d'export CSV permet de
+télécharger la feuille de présence du jour.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{assiduete-today.png}
+  \caption{Module Assiduité — onglet Aujourd'hui : saisie des présences en temps réel}
+  \label{fig:assiduete-today}
+\end{figure}
+
+L'onglet \textbf{Historique} offre une vue consolidée de toutes les présences passées.
+Un filtre par date, par département et par statut permet d'affiner l'affichage. Les données
+sont paginées pour rester lisibles même avec un volume important d'enregistrements. Un bouton
+d'export CSV est disponible pour extraire les données filtrées vers un tableur.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{assiduete-history.png}
+  \caption{Module Assiduité — onglet Historique : consultation et export des présences passées}
+  \label{fig:assiduete-history}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Gestion des utilisateurs}
+
+La page Gestion des utilisateurs est réservée aux administrateurs et responsables RH.
+Elle affiche la liste complète des comptes utilisateurs de l'application avec leurs
+informations essentielles : nom complet, adresse email, rôle (mis en évidence par un badge
+coloré selon le rôle : rouge pour Admin, violet pour RH, orange pour Manager, vert pour
+Employé), département, poste et statut du compte (actif ou désactivé).
+
+Quatre filtres indépendants permettent de cibler rapidement un utilisateur : une barre de
+recherche par nom ou email, un filtre par rôle, un filtre par département et un filtre
+par statut. Ces filtres sont combinables entre eux pour affiner la recherche.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{users-list.png}
+  \caption{Gestion des utilisateurs — liste avec filtres et badges de rôle}
+  \label{fig:users-list}
+\end{figure}
+
+Le bouton \og Créer un utilisateur \fg{} ouvre un formulaire complet permettant de créer
+un nouveau compte. Ce formulaire collecte le nom complet, l'adresse email, le mot de passe
+initial, le rôle, le poste, le département et le manager direct. Un profil employé est créé
+simultanément pour que l'utilisateur soit immédiatement visible dans les modules RH
+et organigramme. Depuis la liste, il est possible d'activer ou de désactiver un compte
+sans le supprimer, préservant ainsi l'historique des données liées à cet utilisateur.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{users-create.png}
+  \caption{Gestion des utilisateurs — formulaire de création d'un nouveau compte}
+  \label{fig:users-create}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Journal de travail}
+
+Le Journal de travail est un module personnel accessible à tous les utilisateurs.
+Il centralise l'historique de toutes les soumissions de travail effectuées par l'utilisateur
+connecté sur ses tâches assignées. Chaque soumission inclut le titre de la tâche
+concernée, le projet associé, le pourcentage d'avancement déclaré, les heures passées,
+un commentaire explicatif et les éventuels fichiers joints.
+
+En haut de la page, quatre indicateurs résument l'activité globale de l'utilisateur :
+le nombre total de soumissions, celles acceptées par le manager (badge vert), celles
+en attente de révision (badge orange) et les heures de travail cumulées déclarées.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{journal.png}
+  \caption{Journal de travail — historique des soumissions avec indicateurs d'avancement}
+  \label{fig:journal}
+\end{figure}
+
+Chaque entrée du journal affiche le statut de révision attribué par le manager :
+\textbf{Acceptée} (le travail est validé), \textbf{En cours} (la soumission est prise en
+compte), ou \textbf{Révision demandée} (le manager a laissé un commentaire demandant
+des corrections). Ces statuts permettent à chaque employé de suivre l'avancement
+de la validation de son travail sans avoir à contacter son manager directement.
+
+Un bouton \og Générer un rapport IA \fg{} ouvre une fenêtre permettant de choisir le type
+de rapport (hebdomadaire, mensuel ou par projet). L'IA analyse les entrées du journal
+et génère un rapport de performance personnel synthétisant les travaux accomplis,
+les heures investies et les commentaires reçus. Ce rapport peut être sauvegardé
+directement dans le module GED de l'application.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{journal-AI-rapport.png}
+  \caption{Journal de travail — fenêtre de génération du rapport IA avec sélection du type}
+  \label{fig:journal-ai-rapport}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{journal-AI-rapport2.png}
+  \caption{Journal de travail — rapport IA généré : synthèse des travaux accomplis}
+  \label{fig:journal-ai-rapport2}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Module Équipes}
+
+La page Équipes est accessible aux administrateurs, responsables RH et managers.
+Elle gère les relations de supervision entre les managers et leurs collaborateurs,
+et propose deux onglets : \textbf{Mon équipe} et \textbf{Demandes de supervision}.
+
+L'onglet \textbf{Mon équipe} affiche, pour chaque manager connecté, la liste de ses
+subordonnés directs. Chaque carte membre présente son nom, son poste, son département,
+et trois statistiques sur ses tâches : le nombre total, le nombre terminé et le nombre
+en retard. Un clic sur une carte révèle la liste des tâches récentes de ce membre
+et les projets auxquels il est assigné. Puisque l'application supporte plusieurs managers,
+chacun ne voit que les membres de sa propre équipe : un manager n'a pas accès aux
+informations de l'équipe d'un autre manager.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{team-list.png}
+  \caption{Module Équipes — vue manager : cartes des membres de son équipe avec statistiques}
+  \label{fig:team-list}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{team-list_managers.png}
+  \caption{Module Équipes — vue Admin/RH : toutes les équipes regroupées par manager}
+  \label{fig:team-list-managers}
+\end{figure}
+
+La vue Admin/RH est plus étendue : elle affiche toutes les équipes de l'entreprise
+regroupées par manager, ce qui permet au responsable RH de visualiser d'un seul regard
+la répartition des collaborateurs entre les différents managers et d'identifier
+les déséquilibres de charge.
+
+Le formulaire d'\textbf{affectation directe} permet à l'administrateur d'assigner
+manuellement un employé à un manager sans passer par le circuit de demande. Il suffit
+de sélectionner l'employé dans la liste déroulante et de choisir le manager cible.
+L'affectation est effective immédiatement et se répercute sur l'organigramme.
+
+% ── Workflow de supervision ────────────────────────────────────────
+\subsubsection{Workflow de supervision : de la demande à l'approbation}
+
+Le module Équipes implémente un circuit de validation complet pour le rattachement
+d'un employé à une équipe. Ce workflow implique deux acteurs : le manager qui initie
+la demande, et l'administrateur ou le responsable RH qui la valide.
+
+\paragraph{Étape 1 — Le manager soumet une demande.}
+Lorsqu'un manager souhaite intégrer un employé dans son équipe, il clique sur le bouton
+\og Demander une affectation \fg{} (bouton violet en haut à droite). Une fenêtre modale
+s'ouvre avec un formulaire composé de deux champs : un menu déroulant listant tous les
+employés de l'entreprise avec leur département (et la mention \og déjà supervisé \fg{}
+pour ceux déjà rattachés à une équipe), et un champ de justification textuelle où le manager
+explique les raisons de sa demande. Une notice rappelle que la demande sera transmise à
+l'Administration ou au Responsable RH avant toute affectation.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{demande-affectation.png}
+  \caption{Équipes — formulaire de demande de supervision rempli par le manager}
+  \label{fig:demande-affectation}
+\end{figure}
+
+\paragraph{Étape 2 — Le manager suit l'état de sa demande.}
+Une fois envoyée, la demande apparaît dans l'onglet \og Mes demandes \fg{} du manager.
+Les demandes sont filtrables en trois catégories : \textbf{En attente} (badge orange),
+\textbf{Approuvée} (badge vert) et \textbf{Refusée} (badge rouge). Chaque carte affiche
+le nom et le poste de l'employé visé, la date de soumission et la note justificative.
+Tant que la demande est en attente, le manager ne peut pas modifier l'affectation :
+c'est l'administrateur qui a le dernier mot.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{team-requests.png}
+  \caption{Équipes (Manager) — onglet "Mes demandes" : demande en attente de validation}
+  \label{fig:team-requests-manager}
+\end{figure}
+
+\paragraph{Étape 3 — L'administrateur consulte les demandes en attente.}
+Du côté de l'administrateur ou du responsable RH, toutes les demandes soumises par
+les managers sont centralisées dans l'onglet \og Demandes en attente \fg{}. Chaque carte
+présente l'identité du manager demandeur, le profil complet de l'employé visé (nom,
+poste, département), la justification fournie et la date de soumission.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{Les-Demandes-affectations.png}
+  \caption{Équipes (Admin) — liste des demandes de supervision en attente de décision}
+  \label{fig:les-demandes}
+\end{figure}
+
+\paragraph{Étape 4 — L'administrateur valide ou refuse.}
+En cliquant sur \og Approuver \fg{} ou \og Refuser \fg{}, une fenêtre de confirmation
+s'ouvre. Elle rappelle les informations essentielles de la demande et invite l'administrateur
+à saisir une note de réponse optionnelle pour expliquer sa décision au manager. La validation
+définitive se fait par un second clic sur le bouton de confirmation.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{team-requests-confirmation.png}
+  \caption{Équipes (Admin) — fenêtre de confirmation avant approbation de la demande}
+  \label{fig:team-requests-confirmation}
+\end{figure}
+
+\paragraph{Étape 5 — Retour côté Manager après approbation.}
+Une fois la demande approuvée par l'administrateur, son statut passe à \textbf{Approuvée}
+dans l'onglet \og Mes demandes \fg{} du manager. La carte change de couleur (vert) et
+affiche la date de décision. Le manager reçoit également une notification automatique
+l'informant que sa demande a été acceptée.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{approved-team-requests.png}
+  \caption{Équipes (Manager) — demande marquée comme Approuvée après décision de l'Admin}
+  \label{fig:approved-team-requests}
+\end{figure}
+
+\paragraph{Étape 6 — L'employé intègre l'équipe.}
+L'approbation crée immédiatement le lien hiérarchique en base de données. L'employé
+concerné apparaît désormais dans l'onglet \og Mon équipe \fg{} du manager avec ses
+statistiques de tâches, et la relation de supervision est reflétée dans l'organigramme
+de l'entreprise. La figure ci-dessous illustre la liste des affectations consolidée
+après validation, accessible depuis la vue Admin/RH.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{Approved-team-list-affectation.png}
+  \caption{Équipes — liste des affectations après approbation : l'employé rejoint l'équipe du manager}
+  \label{fig:approved-team-list}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Mon profil}
+
+La page Mon profil est accessible à tous les utilisateurs depuis la barre de navigation.
+Elle présente les informations personnelles et professionnelles du compte connecté,
+organisées en deux sections.
+
+La première section \textbf{Mes informations} affiche en lecture seule les données
+non modifiables par l'utilisateur : nom complet, adresse email, rôle dans le système,
+département, poste, date d'embauche et manager direct. Ces données sont gérées
+par l'administrateur ou le responsable RH.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{profil.png}
+  \caption{Mon profil — informations personnelles et professionnelles de l'utilisateur}
+  \label{fig:profil}
+\end{figure}
+
+La seconde section \textbf{Mes coordonnées \& sécurité} contient deux formulaires
+modifiables directement par l'utilisateur. Le premier permet de mettre à jour son numéro
+de téléphone et son adresse postale. Le second permet de changer son mot de passe
+en saisissant le nouveau mot de passe et sa confirmation ; une validation client vérifie
+que les deux champs correspondent avant d'autoriser la soumission.
+
+% ------------------------------------------------------------------
+\section{Tests et validation}
+% ------------------------------------------------------------------
+
+\subsection{Stratégie de tests}
+
+La stratégie de tests repose sur deux niveaux complémentaires. Les tests unitaires
+vérifient le comportement isolé de chaque fonction critique (calcul des soldes de congés,
+génération des tokens, validation des données). Les tests d'intégration couvrent les routes
+HTTP complètes en simulant de vraies requêtes HTTP vers l'API et en vérifiant les codes
+de statut et les données retournées. Cette approche permet de détecter les régressions
+rapidement à chaque modification du code.
+
+\subsection{Scénarios de tests fonctionnels}
+
+\begin{table}[H]
+\centering
+\caption{Tableau des jeux d'essai — scénarios fonctionnels}
+\label{tab:tests}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{1.2cm} L{4cm} L{3.8cm} L{3cm} C{1.5cm}}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{N°} & \thead{Action testée} & \thead{Données d'entrée} & \thead{Résultat attendu} & \thead{Statut} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  T01 & Connexion correcte           & Email + mot de passe valides         & Token JWT retourné               & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T02 & Connexion incorrecte         & Mauvais mot de passe                 & Erreur 401                       & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T03 & Accès sans token             & Requête sans en-tête Authorization   & Erreur 401                       & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T04 & Accès rôle insuffisant       & Employé sur route Admin              & Erreur 403                       & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T05 & Upload d'un PDF              & Fichier PDF valide, taille < 50 Mo   & Document créé + analyse IA lancée & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T06 & Recherche document           & Mot-clé dans le titre                & Documents correspondants retournés & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T07 & Déplacement Kanban           & Tâche déplacée vers colonne DONE     & Statut mis à jour en base         & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T08 & Transfert de tâche           & Identifiant tâche + destinataire + note & Réassignation + notification   & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T09 & Demande de congé             & Dates + type de congé                & Demande créée, statut EN\_ATTENTE  & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T10 & Validation d'un congé        & Décision approbation ou refus        & Statut mis à jour + notification  & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T11 & Rapport IA                   & Question en langage naturel          & Rapport structuré avec KPI        & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T12 & Chatbot contextuel           & Question sur les tâches              & Liste des tâches actives de l'user & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T13 & Création d'une réunion       & Titre + date + participants          & Réunion créée + notifications     & \textcolor{AppGreen}{\ding{51}} \\[3pt]
+  T14 & Analyse IA d'un document     & PDF de plusieurs pages               & Résumé + catégorie + score de confiance & \textcolor{AppGreen}{\ding{51}} \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Packaging et déploiement}
+% ------------------------------------------------------------------
+
+L'application desktop est livrée sous forme d'un fichier installable \code{.exe} pour
+Windows. La commande de packaging compile d'abord le frontend React via Vite, puis Electron
+Builder encapsule le tout dans un installeur autonome. L'utilisateur final n'a pas besoin
+d'installer Node.js ou aucun autre outil : l'installeur se suffit à lui-même.
+
+Pour la base de données, le service \textbf{Neon} offre un hébergement PostgreSQL cloud
+adapté aux besoins du projet. En environnement de production, il suffit de modifier
+la variable de connexion dans le fichier de configuration pour pointer vers n'importe
+quel serveur PostgreSQL, qu'il soit hébergé localement ou dans le cloud.
+
+\needspace{6\baselineskip}
+\section*{Conclusion}
+
+Ce chapitre a présenté l'intégralité des réalisations de la plateforme à travers
+ses interfaces et ses fonctionnalités : \textbf{19 interfaces fonctionnelles} organisées
+en modules couvrant la gestion documentaire, les tâches et projets, les ressources humaines,
+la supervision d'équipes, le journal de travail, les communications, les analytics
+et l'intelligence artificielle. Les 14 scénarios de tests validés confirment la fiabilité
+et la robustesse de l'application. Les fonctionnalités différenciantes (transfert de tâches inter-équipes,
+analyse documentaire par IA, rapports en langage naturel et assistant contextuel)
+répondent directement aux besoins identifiés en phase d'analyse.

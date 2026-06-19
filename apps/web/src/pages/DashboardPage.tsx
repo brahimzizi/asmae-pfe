@@ -535,12 +535,15 @@ function AdminHome() {
           </>
         )}
 
-        {/* AI + Wellness section */}
+        {/* AI section: Insights + Générateur + Wellness */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <div className="xl:col-span-2">
             <InsightsPanel data={insightsData} isLoading={insightsLoading} />
           </div>
-          <WellnessWidget />
+          <div className="space-y-4">
+            <AIGeneratorPanel />
+            <WellnessWidget />
+          </div>
         </div>
       </div>
 
@@ -787,10 +790,13 @@ function RHHome() {
           </>
         )}
 
-        {/* Wellness */}
+        {/* IA + Wellness */}
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <div className="xl:col-span-2" />
-          <WellnessWidget />
+          <div className="space-y-4">
+            <AIGeneratorPanel />
+            <WellnessWidget />
+          </div>
         </div>
       </div>
     </div>
@@ -1071,11 +1077,14 @@ function ManagerHome() {
           </>
         )}
 
-        {/* Wellness */}
+        {/* IA + Wellness */}
         {data && (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div className="xl:col-span-2" />
-            <WellnessWidget />
+            <div className="space-y-4">
+              <AIGeneratorPanel />
+              <WellnessWidget />
+            </div>
           </div>
         )}
       </div>

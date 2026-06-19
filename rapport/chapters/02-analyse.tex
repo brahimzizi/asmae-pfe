@@ -1,0 +1,505 @@
+% ============================================================
+%  CHAPITRE 2 — ANALYSE ET SPÉCIFICATION DES BESOINS
+% ============================================================
+\chapter{Analyse et spécification des besoins}
+
+\section*{Introduction}
+Avant de commencer à coder, il faut bien comprendre qui va utiliser l'application et ce
+qu'on attend d'elle. Ce chapitre présente les différents utilisateurs du système, liste
+toutes les fonctionnalités attendues et les modélise sous forme de diagrammes de cas
+d'utilisation.
+
+% ------------------------------------------------------------------
+\section{Identification des acteurs}
+% ------------------------------------------------------------------
+
+L'application est utilisée par quatre types d'utilisateurs, chacun ayant des droits et
+des responsabilités différents. Ce système de rôles est ce qu'on appelle le RBAC
+(\textit{Role-Based Access Control}).
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système et leurs responsabilités}
+\label{tab:acteurs}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{3cm} L{3.5cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Acteur} & \thead{Rôle} & \thead{Responsabilités principales} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \role{Administrateur}
+    & Gestion globale
+    & Gère les utilisateurs et leurs rôles, a accès à toutes les fonctionnalités,
+      surveille l'activité de l'application \\[6pt]
+  \role{Responsable RH}
+    & Gestion du personnel
+    & Gère les employés, les contrats, valide les demandes de congé,
+      suit les présences et peut accéder à tous les documents RH \\[6pt]
+  \role{Manager}
+    & Gestion de projets
+    & Crée et gère les projets, assigne et transfère les tâches,
+      suit l'avancement de son équipe, valide le travail soumis,
+      soumet des demandes de rattachement d'employés à son équipe (supervision) \\[6pt]
+  \role{Employé}
+    & Exécution
+    & Consulte et réalise ses tâches, soumet son travail pour validation,
+      peut transférer une tâche à un autre, consulte ses documents et
+      fait ses demandes de congé \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Besoins fonctionnels}
+% ------------------------------------------------------------------
+
+\subsection{Module Authentification et gestion des accès}
+
+\begin{itemize}
+  \item Se connecter avec un e-mail et un mot de passe.
+  \item Rester connecté grâce à un token JWT valable 7 jours.
+  \item Chaque page et chaque action API vérifie que l'utilisateur a le bon rôle.
+  \item L'administrateur peut créer, modifier et désactiver des comptes utilisateurs.
+  \item Un utilisateur peut consulter et modifier son profil.
+\end{itemize}
+
+\subsection{Module GED — Gestion Électronique des Documents}
+
+\begin{itemize}
+  \item Uploader des fichiers (PDF, Word, Excel, images).
+  \item Classer les documents par catégorie (Contrats, Factures, RH, Technique, etc.)
+        et par étiquettes (tags).
+  \item Rechercher un document par titre, catégorie ou tag.
+  \item Gérer les versions d'un document (garder l'historique des modifications).
+  \item Télécharger un document de façon sécurisée (avec vérification du token JWT).
+  \item Définir des permissions : qui peut voir quel document (par rôle, département
+        ou utilisateur spécifique).
+  \item Archiver les documents obsolètes sans les supprimer définitivement.
+\end{itemize}
+
+\subsection{Module Analyse documentaire par IA}
+
+\begin{itemize}
+  \item Après chaque upload, l'IA analyse automatiquement le document.
+  \item L'analyse produit un résumé du document, une catégorie suggérée et une liste
+        de champs extraits (montant, date, nom du signataire, etc.).
+  \item L'utilisateur peut déclencher une nouvelle analyse manuellement.
+  \item Un score de confiance indique la fiabilité du résultat.
+  \item L'analyse fonctionne avec plusieurs fournisseurs IA (Groq, Gemini, Ollama, OpenAI).
+\end{itemize}
+
+\subsection{Module Tâches et Projets}
+
+\begin{itemize}
+  \item Créer des projets avec un nom, une description, une date limite et une couleur.
+  \item Ajouter des membres à un projet.
+  \item Créer des tâches dans un projet ou de façon autonome.
+  \item Gérer les tâches dans un tableau Kanban avec quatre colonnes :
+        À faire, En cours, En révision, Terminé.
+  \item Déplacer les cartes par glisser-déposer (drag and drop).
+  \item Assigner une tâche à un utilisateur, y compris dans un autre département.
+  \item \textbf{Transférer une tâche} à un autre collaborateur avec une note expliquant
+        pourquoi et ce qui a déjà été fait.
+  \item Soumettre le travail réalisé (fichiers, commentaire, pourcentage d'avancement,
+        heures passées, liens utiles).
+  \item Le manager ou le créateur de la tâche peut valider ou rejeter le travail soumis.
+  \item Ajouter des commentaires sur une tâche.
+  \item Créer des projets à partir de modèles (templates) prédéfinis.
+  \item Visualiser les tâches d'un projet sous forme de \textbf{diagramme de Gantt}
+        (dates de début/fin, dépendances, avancement).
+  \item \textbf{Générer automatiquement des tâches} à partir d'un titre de projet grâce
+        à l'IA, avec révision et ajustement avant création.
+  \item Déposer des \textbf{livrables} (fichiers) sur une tâche pour documenter le travail
+        produit ; chaque livrable est horodaté et consultable dans l'historique.
+\end{itemize}
+
+\subsection{Module Ressources Humaines}
+
+\begin{itemize}
+  \item Gérer les fiches des employés (informations personnelles, poste, département,
+        manager, date d'embauche).
+  \item Gérer les départements.
+  \item Créer et suivre les contrats des employés (CDI, CDD, Stage, Freelance,
+        Apprentissage), avec alertes d'expiration.
+  \item Demander un congé (congé payé, maladie, maternité/paternité, sans solde, autre).
+  \item Valider ou refuser une demande de congé (workflow : En attente → Approuvé/Refusé).
+  \item Enregistrer les présences des employés (présent, absent, retard, demi-journée).
+\end{itemize}
+
+\subsection{Tableaux de bord et Analytics}
+
+\begin{itemize}
+  \item Chaque rôle a un tableau de bord personnalisé avec les informations qui le concernent.
+  \item L'\role{Administrateur} voit les indicateurs globaux : nombre d'utilisateurs, projets
+        actifs, documents, congés en attente, activité récente.
+  \item Le \role{Responsable RH} voit les présences du jour, les congés à valider, les contrats
+        qui expirent.
+  \item Le \role{Manager} voit l'avancement de ses projets, la charge de son équipe et les
+        échéances proches.
+  \item L'\role{Employé} voit ses tâches en cours, son solde de congés, ses réunions à venir
+        et ses notifications.
+  \item La page Analytics propose des graphiques détaillés (bar charts, pie charts, courbes).
+\end{itemize}
+
+\subsection{Communication et collaboration}
+
+\begin{itemize}
+  \item \textbf{Messagerie interne} : conversations directes entre deux personnes ou groupes.
+        Envoi de messages et de pièces jointes. Indicateur de messages non lus.
+  \item \textbf{Calendrier et réunions} : créer des réunions, inviter des participants,
+        recevoir des rappels automatiques (1 heure avant la réunion).
+  \item \textbf{Notifications} : alertes pour les événements importants (tâche assignée,
+        congé validé, message reçu, contrat qui expire).
+\end{itemize}
+
+\subsection{Assistant IA (chatbot)}
+
+\begin{itemize}
+  \item Un assistant conversationnel accessible depuis toutes les pages de l'application.
+  \item Il répond aux questions de l'utilisateur en se basant sur ses propres données :
+        ses tâches, son solde de congés, ses réunions à venir, ses notifications.
+  \item Il peut aussi répondre sur le contexte d'un projet spécifique sélectionné.
+  \item L'historique des conversations est conservé.
+\end{itemize}
+
+\subsection{Modules complémentaires}
+
+\begin{itemize}
+  \item \textbf{Organigramme} : visualisation interactive de la hiérarchie de l'entreprise
+        avec les noms, postes et relations de management.
+  \item \textbf{Équipes et supervision} : un manager soumet une demande de rattachement
+        d'employé à son équipe ; un administrateur valide ou refuse la demande depuis un
+        tableau de bord dédié ; les équipes constituées sont visibles dans un onglet séparé.
+  \item \textbf{Journal de travail} : suivi structuré des soumissions de travail d'un employé ;
+        l'IA peut générer un rapport de synthèse à partir des entrées du journal.
+  \item \textbf{Bien-être} : widget de sondage hebdomadaire accessible depuis le tableau de
+        bord ; permet à l'entreprise de suivre le niveau de satisfaction de ses collaborateurs.
+  \item \textbf{Rapports IA} : génération de rapports d'activité en langage naturel (ex.
+        « Rapport de la semaine de l'équipe RH »), exportables en PDF.
+  \item \textbf{Génération de contenu IA} : rédaction assistée de documents professionnels
+        (comptes-rendus, offres d'emploi, courriers, résumés de projets).
+  \item \textbf{Analytics} : tableaux de bord analytiques avec graphiques en barres,
+        camemberts et courbes d'évolution pour le suivi des KPIs de l'entreprise.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Besoins non fonctionnels}
+% ------------------------------------------------------------------
+
+En plus des fonctionnalités, l'application doit respecter certaines contraintes techniques.
+
+\begin{table}[H]
+\centering
+\caption{Besoins non fonctionnels}
+\label{tab:non-fonctionnels}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{3.2cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Critère} & \thead{Description} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \textbf{Sécurité}
+    & Mots de passe hachés avec bcrypt. Authentification par JWT.
+      Chaque route API vérifie le token et le rôle avant de répondre. \\[5pt]
+  \textbf{Performance}
+    & Les données sont mises en cache côté client (TanStack Query) pour éviter
+      les requêtes inutiles. La base de données est indexée sur les champs de
+      recherche fréquents. \\[5pt]
+  \textbf{Fiabilité de l'IA}
+    & Si le fournisseur IA principal est indisponible, on peut passer à un autre
+      simplement en changeant une variable de configuration. \\[5pt]
+  \textbf{Ergonomie}
+    & Interface moderne et cohérente grâce à Tailwind CSS. Adapatée à une
+      utilisation en bureau (desktop). Navigation intuitive avec menu latéral. \\[5pt]
+  \textbf{Maintenabilité}
+    & Tout le code est écrit en TypeScript. L'architecture est modulaire :
+      chaque fonctionnalité est isolée dans son propre module. \\[5pt]
+  \textbf{Portabilité}
+    & L'application peut être packagée en fichier \code{.exe} pour Windows
+      grâce à Electron Builder. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Diagrammes de cas d'utilisation}
+% ------------------------------------------------------------------
+
+% ── UML stick-figure actor (reused by both UC diagrams) ─────
+\tikzset{
+  pics/umlact/.style args={#1 and #2}{
+    code={
+      \draw[#2, line width=0.85pt] (0, 0.22) circle (0.17cm);
+      \draw[#2, line width=0.85pt] (0, 0.05) -- (0,-0.36);
+      \draw[#2, line width=0.85pt] (-0.25,-0.11) -- (0.25,-0.11);
+      \draw[#2, line width=0.85pt] (0,-0.36) -- (-0.19,-0.62);
+      \draw[#2, line width=0.85pt] (0,-0.36) -- ( 0.19,-0.62);
+      \node[below=1pt, font=\footnotesize\bfseries, text=#2, align=center]
+        at (0,-0.62) {#1};
+    }
+  }
+}
+
+\subsection{Diagramme global}
+
+Le diagramme suivant montre l'ensemble des treize grandes fonctionnalités de l'application
+et les acteurs qui y ont accès. Les cas en violet impliquent le service IA comme acteur secondaire.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  usecase/.style={
+    ellipse, draw=AppBlue!60, fill=white, line width=0.75pt,
+    minimum width=5.4cm, minimum height=0.80cm,
+    font=\footnotesize, align=center, text=AppSlate
+  },
+  ucai/.style={
+    ellipse, draw=AppViolet!75, fill=AppLightViolet!40, line width=0.85pt,
+    minimum width=5.4cm, minimum height=0.80cm,
+    font=\footnotesize, align=center, text=AppSlate
+  },
+  assoc/.style={AppSlate!38, line width=0.52pt},
+  inc/.style={->, >=Stealth, dashed, AppViolet!65, line width=0.5pt},
+]
+
+% ── Frontière du système ─────────────────────────────────────
+\draw[draw=AppBlue!55, line width=0.9pt, rounded corners=4pt]
+  (2.3, 9.2) rectangle (12.6,-7.5);
+\node[font=\small\bfseries, color=AppBlue] at (7.45, 8.88)
+  {Système de gestion d'entreprise};
+
+% ── Cas d'utilisation ────────────────────────────────────────
+\node[usecase] (uc1)  at (7.45, 7.85) {Gérer les utilisateurs};
+\node[usecase] (uc2)  at (7.45, 6.70) {Gérer les documents (GED)};
+\node[ucai]    (uc3)  at (7.45, 5.55) {Analyser un document par IA};
+\node[usecase] (uc4)  at (7.45, 4.40) {Gérer les tâches et projets};
+\node[usecase] (uc5)  at (7.45, 3.25) {Transférer une tâche};
+\node[usecase] (uc6)  at (7.45, 2.10) {Gérer les ressources humaines};
+\node[usecase] (uc7)  at (7.45, 0.95) {Valider une demande de congé};
+\node[usecase] (uc8)  at (7.45,-0.20) {Consulter le tableau de bord};
+\node[ucai]    (uc9)  at (7.45,-1.35) {Utiliser le chatbot IA};
+\node[usecase] (uc10) at (7.45,-2.50) {Envoyer des messages};
+\node[ucai]    (uc11) at (7.45,-3.65) {Générer des rapports IA};
+\node[usecase] (uc12) at (7.45,-4.80) {Superviser les équipes};
+\node[usecase] (uc13) at (7.45,-5.95) {Journal de travail et bien-être};
+
+% ── Acteurs gauche ───────────────────────────────────────────
+\pic at (0.8, 7.10) {umlact=Admin and AppSlate!80};
+\coordinate (admin) at (0.8, 7.10);
+
+\pic at (0.8, 2.40) {umlact=RH and AppSlate!80};
+\coordinate (rh)    at (0.8, 2.40);
+
+\pic at (0.8,-1.90) {umlact=Manager and AppSlate!80};
+\coordinate (mgr)   at (0.8,-1.90);
+
+\pic at (0.8,-5.60) {umlact=Employ\'{e} and AppSlate!80};
+\coordinate (emp)   at (0.8,-5.60);
+
+% ── Acteur droit ─────────────────────────────────────────────
+\pic at (14.1,-0.90) {umlact=Service IA and AppViolet!85};
+\coordinate (ia) at (14.1,-0.90);
+
+% ── Associations Admin ───────────────────────────────────────
+\draw[assoc] (admin) -- (uc1);
+\draw[assoc] (admin) -- (uc2);
+\draw[assoc] (admin) -- (uc8);
+\draw[assoc] (admin) -- (uc11);
+\draw[assoc] (admin) -- (uc12);
+
+% ── Associations RH ──────────────────────────────────────────
+\draw[assoc] (rh) -- (uc2);
+\draw[assoc] (rh) -- (uc6);
+\draw[assoc] (rh) -- (uc7);
+\draw[assoc] (rh) -- (uc8);
+\draw[assoc] (rh) -- (uc11);
+\draw[assoc] (rh) -- (uc12);
+
+% ── Associations Manager ─────────────────────────────────────
+\draw[assoc] (mgr) -- (uc4);
+\draw[assoc] (mgr) -- (uc5);
+\draw[assoc] (mgr) -- (uc7);
+\draw[assoc] (mgr) -- (uc8);
+\draw[assoc] (mgr) -- (uc11);
+\draw[assoc] (mgr) -- (uc12);
+
+% ── Associations Employé ─────────────────────────────────────
+\draw[assoc] (emp) -- (uc4);
+\draw[assoc] (emp) -- (uc5);
+\draw[assoc] (emp) -- (uc8);
+\draw[assoc] (emp) -- (uc9);
+\draw[assoc] (emp) -- (uc10);
+\draw[assoc] (emp) -- (uc13);
+
+% ── Associations Service IA ───────────────────────────────────
+\draw[assoc] (ia) -- (uc3);
+\draw[assoc] (ia) -- (uc9);
+\draw[assoc] (ia) -- (uc11);
+
+% ── Relation include ─────────────────────────────────────────
+\draw[inc] (uc2) -- (uc3)
+  node[midway, right=2pt, font=\tiny\itshape, text=AppViolet!80] {«include»};
+
+\end{tikzpicture}
+\caption{Diagramme de cas d'utilisation global}
+\label{fig:uc-global}
+\end{figure}
+
+\subsection{Cas d'utilisation : gestion des tâches et transfert}
+
+Ce cas d'utilisation est au cœur du projet. Il modélise comment une tâche est créée
+(manuellement ou via l'IA), assignée, visualisée sur le Gantt, transférée, soumise avec
+des livrables et finalement validée. Les ellipses violettes représentent les cas faisant
+appel à l'intelligence artificielle.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  usecase/.style={
+    ellipse, draw=AppBlue!60, fill=white, line width=0.75pt,
+    minimum width=4.9cm, minimum height=0.80cm,
+    font=\footnotesize, align=center, text=AppSlate
+  },
+  ucai/.style={
+    ellipse, draw=AppViolet!75, fill=AppLightViolet!40, line width=0.85pt,
+    minimum width=4.9cm, minimum height=0.80cm,
+    font=\footnotesize, align=center, text=AppSlate
+  },
+  assoc/.style={AppSlate!38, line width=0.52pt},
+  inc/.style={->, >=Stealth, dashed, AppViolet!65, line width=0.5pt},
+]
+
+% ── Frontière du système ─────────────────────────────────────
+\draw[draw=AppBlue!55, line width=0.9pt, rounded corners=4pt]
+  (1.7, 7.3) rectangle (10.6,-5.5);
+\node[font=\small\bfseries, color=AppBlue] at (6.15, 6.98)
+  {Gestion des tâches et projets};
+
+% ── Cas d'utilisation ────────────────────────────────────────
+\node[usecase] (cr) at (6.15, 6.15) {Créer une tâche};
+\node[usecase] (as) at (6.15, 5.05) {Assigner une tâche};
+\node[ucai]    (ai) at (6.15, 3.95) {Générer des tâches par IA};
+\node[usecase] (gn) at (6.15, 2.85) {Visualiser le Gantt};
+\node[usecase] (mv) at (6.15, 1.75) {Déplacer dans le Kanban};
+\node[usecase] (tr) at (6.15, 0.65) {Transférer une tâche};
+\node[usecase] (sb) at (6.15,-0.45) {Soumettre le travail};
+\node[usecase] (rv) at (6.15,-1.55) {Valider / Rejeter};
+\node[usecase] (li) at (6.15,-2.65) {Déposer un livrable};
+\node[usecase] (cm) at (6.15,-3.75) {Commenter une tâche};
+
+% ── Acteurs ──────────────────────────────────────────────────
+\pic at (0.5, 2.85) {umlact=Manager and AppSlate!80};
+\coordinate (mgr) at (0.5, 2.85);
+
+\pic at (0.5,-1.55) {umlact=Employ\'{e} and AppSlate!80};
+\coordinate (emp) at (0.5,-1.55);
+
+% ── Associations Manager ─────────────────────────────────────
+\draw[assoc] (mgr) -- (cr);
+\draw[assoc] (mgr) -- (as);
+\draw[assoc] (mgr) -- (ai);
+\draw[assoc] (mgr) -- (gn);
+\draw[assoc] (mgr) -- (rv);
+\draw[assoc] (mgr) -- (tr);
+\draw[assoc] (mgr) -- (li);
+\draw[assoc] (mgr) -- (cm);
+
+% ── Associations Employé ─────────────────────────────────────
+\draw[assoc] (emp) -- (gn);
+\draw[assoc] (emp) -- (mv);
+\draw[assoc] (emp) -- (tr);
+\draw[assoc] (emp) -- (sb);
+\draw[assoc] (emp) -- (li);
+\draw[assoc] (emp) -- (cm);
+
+% ── Relations include / extend ───────────────────────────────
+\draw[inc] (as) -- (cr)
+  node[midway, right=2pt, font=\tiny\itshape, text=AppViolet!80] {«include»};
+\draw[inc] (ai) -- (cr)
+  node[midway, left=2pt,  font=\tiny\itshape, text=AppViolet!80] {«extend»};
+\draw[inc] (sb) -- (mv)
+  node[midway, right=2pt, font=\tiny\itshape, text=AppViolet!80] {«extend»};
+
+\end{tikzpicture}
+\caption{Diagramme de cas d'utilisation — Gestion des tâches et projets}
+\label{fig:uc-taches}
+\end{figure}
+
+\subsection{Description textuelle : Transférer une tâche}
+
+\begin{table}[H]
+\centering
+\caption{Description du cas d'utilisation : Transférer une tâche}
+\label{tab:uc-transfert}
+{\arrayrulecolor{AppBlue!30}
+\begin{tabularx}{\textwidth}{L{3.5cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \multicolumn{2}{l}{\thead{Cas d'utilisation — Transférer une tâche}} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \thcell{Nom} & Transférer une tâche \\
+  \rowcolor{white}\thcell{Acteurs} & Employé, Manager \\
+  \thcell{Pré-conditions} & L'utilisateur est connecté. La tâche lui est assignée. \\
+  \rowcolor{white}\thcell{Déclencheur} & L'utilisateur décide qu'une autre personne doit prendre en charge la tâche. \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppSlate!8}\multicolumn{2}{l}{\textbf{Scénario principal}} \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppLightBlue!30}1 & L'utilisateur ouvre le détail de la tâche. \\
+  2 & Il clique sur « Transférer la tâche ». \\
+  \rowcolor{AppLightBlue!30}3 & Il choisit le nouveau responsable (parmi tous les utilisateurs actifs). \\
+  4 & Il saisit une note expliquant ce qui a déjà été fait et ce qui reste à faire. \\
+  \rowcolor{AppLightBlue!30}5 & Il confirme le transfert. \\
+  6 & Le système met à jour l'assignee de la tâche, enregistre le transfert dans
+      l'historique (\code{TaskTransfer}) et envoie une notification au nouveau responsable. \\
+  \rowcolor{AppLightBlue!30}7 & L'ancien assignee voit la tâche disparaître de sa liste. \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \thcell{Post-conditions} & La tâche est assignée au nouveau collaborateur, avec l'historique complet du transfert. \\
+  \rowcolor{white}\thcell{Exceptions} & Si le destinataire n'est pas actif, le système affiche une erreur. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+\subsection{Description textuelle : Analyser un document par IA}
+
+\begin{table}[H]
+\centering
+\caption{Description du cas d'utilisation : Analyser un document par IA}
+\label{tab:uc-analyse-ia}
+{\arrayrulecolor{AppBlue!30}
+\begin{tabularx}{\textwidth}{L{3.5cm} X}
+  \toprule
+  \rowcolor{AppViolet}
+  \multicolumn{2}{l}{\thead{Cas d'utilisation — Analyser un document par IA}} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \thcell{Nom} & Analyser un document par IA \\
+  \rowcolor{white}\thcell{Acteurs} & Utilisateur (tout rôle), Service IA (secondaire) \\
+  \thcell{Pré-conditions} & Le document est uploadé dans la GED. \\
+  \rowcolor{white}\thcell{Déclencheur} & Upload automatique ou clic sur « Analyser maintenant ». \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppSlate!8}\multicolumn{2}{l}{\textbf{Scénario principal}} \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \rowcolor{AppLightViolet}1 & Un document est uploadé dans la GED. \\
+  2 & Le serveur extrait le texte du PDF (\code{pdf-parse}). \\
+  \rowcolor{AppLightViolet}3 & Le texte est envoyé au service IA via la couche \code{AIProvider}. \\
+  4 & L'IA retourne un résumé, une catégorie suggérée, des champs extraits
+      et un score de confiance. \\
+  \rowcolor{AppLightViolet}5 & Le résultat est sauvegardé en base de données (\code{AiAnalysis}). \\
+  6 & L'utilisateur voit le panneau d'analyse affiché sur la page du document. \\
+  \arrayrulecolor{AppBlue!30}\midrule
+  \thcell{Post-conditions} & L'analyse est disponible et consultable à tout moment. \\
+  \rowcolor{white}\thcell{Exceptions} & Si le service IA est hors ligne, l'analyse est marquée
+                        « en attente » et peut être relancée manuellement. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+\needspace{6\baselineskip}
+\section*{Conclusion}
+
+Ce chapitre a permis de définir précisément ce que l'application doit faire et pour qui.
+On a identifié quatre types d'utilisateurs avec des rôles bien distincts, et on a listé
+les dix-neuf interfaces fonctionnelles. Le chapitre suivant va expliquer comment tout cela a été
+conçu techniquement, de l'architecture générale jusqu'aux détails de chaque fonctionnalité
+importante.

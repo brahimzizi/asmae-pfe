@@ -1,0 +1,25 @@
+\babel@toc {french}{}\relax 
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {1.1}{\ignorespaces Problèmes identifiés et leur impact sur l'activité}}{5}{table.caption.11}%
+\contentsline {table}{\numberline {1.2}{\ignorespaces Comparaison des solutions existantes}}{6}{table.caption.12}%
+\contentsline {table}{\numberline {1.3}{\ignorespaces Phases de développement du projet}}{8}{table.caption.13}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Acteurs du système et leurs responsabilités}}{11}{table.caption.15}%
+\contentsline {table}{\numberline {2.2}{\ignorespaces Besoins non fonctionnels}}{15}{table.caption.16}%
+\contentsline {table}{\numberline {2.3}{\ignorespaces Description du cas d'utilisation : Transférer une tâche}}{18}{table.caption.19}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Description du cas d'utilisation : Analyser un document par IA}}{19}{table.caption.20}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Entités du domaine Tâches et Projets}}{28}{table.caption.30}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Entités du domaine Ressources Humaines}}{28}{table.caption.31}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Entités complémentaires — Livrables et Notifications}}{29}{table.caption.32}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Matrice des permissions par rôle}}{30}{table.caption.34}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Environnement de développement}}{34}{table.caption.35}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Stack technologique complète avec versions}}{35}{table.caption.36}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Tableau des jeux d'essai — scénarios fonctionnels}}{80}{table.caption.99}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {B.1}{\ignorespaces Variables d'environnement — \texttt {apps/api/.env}}}{88}{table.caption.103}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Comptes de démonstration (seed)}}{91}{table.caption.104}%

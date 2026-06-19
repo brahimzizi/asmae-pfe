@@ -1,0 +1,788 @@
+% ============================================================
+%  CHAPITRE 3 — CONCEPTION
+% ============================================================
+\chapter{Conception}
+
+\section*{Introduction}
+Ce chapitre explique comment l'application a été conçue avant d'être codée. Nous décrivons
+l'architecture choisie, la façon dont la couche IA a été pensée, le modèle de données, et
+les principaux enchaînements d'actions dans l'application (diagrammes de séquence).
+
+% ------------------------------------------------------------------
+\section{Architecture générale}
+% ------------------------------------------------------------------
+
+\subsection{Architecture trois tiers}
+
+Nous avons choisi une \textbf{architecture trois tiers}, qui divise l'application en trois
+couches séparées. Chaque couche a un rôle précis et communique uniquement avec la couche
+adjacente.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  comp/.style={draw=#1!65, fill=white, rounded corners=4pt,
+               minimum width=2.9cm, minimum height=1.0cm,
+               font=\footnotesize, align=center},
+]
+% ── Couche Présentation (y : 6.9 à 9.1, centre 8.0) ──
+\fill[AppViolet!8,rounded corners=6pt] (-0.5,6.9) rectangle (12.8,9.1);
+\draw[AppViolet,line width=1.2pt,rounded corners=6pt] (-0.5,6.9) rectangle (12.8,9.1);
+\fill[AppViolet,rounded corners=5pt] (-0.5,6.9) rectangle (1.1,9.1);
+\node[white,font=\scriptsize\bfseries,rotate=90] at (0.3,8.0) {Présentation};
+\node[comp=AppViolet] at (3.1,8.0) {Electron\\(fenêtre desktop)};
+\node[comp=AppViolet] at (6.5,8.0) {React 18\\(interface)};
+\node[comp=AppViolet] at (10.0,8.0) {Tailwind CSS\\(style)};
+
+% ── Flèche Présentation → Métier (gap : 6.9 → 5.6) ──
+\draw[->,>=stealth,thick,AppSlate] (6.5,6.9) -- (6.5,5.6)
+  node[midway,right=4pt,font=\scriptsize\itshape,text=AppSlate,
+       fill=white,inner sep=2pt] {HTTP REST / JSON};
+
+% ── Couche Métier (y : 3.4 à 5.6, centre 4.5) ──
+\fill[AppBlue!8,rounded corners=6pt] (-0.5,3.4) rectangle (12.8,5.6);
+\draw[AppBlue,line width=1.2pt,rounded corners=6pt] (-0.5,3.4) rectangle (12.8,5.6);
+\fill[AppBlue,rounded corners=5pt] (-0.5,3.4) rectangle (1.1,5.6);
+\node[white,font=\scriptsize\bfseries,rotate=90] at (0.3,4.5) {Métier};
+\node[comp=AppBlue] at (3.1,4.5) {Express.js\\(serveur REST)};
+\node[comp=AppBlue] at (6.5,4.5) {19 Interfaces};
+\node[comp=AppBlue] at (10.0,4.5) {Couche IA\\(AIProvider)};
+
+% ── Flèche Métier → Données (gap : 3.4 → 2.1) ──
+\draw[->,>=stealth,thick,AppSlate] (6.5,3.4) -- (6.5,2.1)
+  node[midway,right=4pt,font=\scriptsize\itshape,text=AppSlate,
+       fill=white,inner sep=2pt] {Prisma Client};
+
+% ── Couche Données (y : -0.1 à 2.1, centre 1.0) ──
+\fill[AppGreen!8,rounded corners=6pt] (-0.5,-0.1) rectangle (12.8,2.1);
+\draw[AppGreen,line width=1.2pt,rounded corners=6pt] (-0.5,-0.1) rectangle (12.8,2.1);
+\fill[AppGreen,rounded corners=5pt] (-0.5,-0.1) rectangle (1.1,2.1);
+\node[white,font=\scriptsize\bfseries,rotate=90] at (0.3,1.0) {Données};
+\node[comp=AppGreen] at (3.1,1.0) {Prisma ORM\\(requêtes)};
+\node[comp=AppGreen] at (6.5,1.0) {PostgreSQL\\(Neon cloud)};
+\node[comp=AppGreen] at (10.0,1.0) {Fichiers\\(/uploads)};
+
+\end{tikzpicture}
+\caption{Architecture trois tiers de l'application}
+\label{fig:archi-3tiers}
+\end{figure}
+
+\begin{description}
+  \item[Couche Présentation] C'est la partie que l'utilisateur voit. Elle est développée
+    en React et affichée dans une fenêtre Electron sur le bureau. Les données sont
+    demandées au serveur via des requêtes HTTP.
+  \item[Couche Métier] C'est le serveur Node.js/Express. Il reçoit les requêtes,
+    vérifie les droits d'accès, applique la logique métier et retourne les données
+    au format JSON.
+  \item[Couche Données] C'est la base de données PostgreSQL, hébergée sur Neon (cloud).
+    Elle est interrogée via Prisma ORM, qui traduit le code TypeScript en requêtes SQL.
+\end{description}
+
+% ------------------------------------------------------------------
+\section{Conception de la couche Intelligence Artificielle}
+% ------------------------------------------------------------------
+
+\subsection{Le problème : dépendance à un seul fournisseur}
+
+Au départ, il fallait choisir un service IA pour analyser les documents. Ces services
+reposent tous sur des grands modèles de langage (LLM) issus de l'architecture
+\textit{Transformer}, mais chaque
+service a ses contraintes : Gemini peut être limité en quota, Ollama
+fonctionne uniquement en local, OpenAI est payant, et Groq dépend d'une
+connexion à son infrastructure. Si on codait directement avec l'API d'un seul fournisseur,
+on serait bloqué si ce service tombait ou devenait inutilisable.
+
+\subsection{Solution : le patron Strategy}
+
+Nous avons appliqué le \textbf{patron de conception Strategy} (ou Stratégie).
+L'idée est de définir une interface commune (\code{AIProvider}) que tous les fournisseurs doivent
+respecter, puis de créer une implémentation pour chacun. Cette séparation des responsabilités
+rejoint les bonnes pratiques de conception logicielle modulaire.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  iface/.style={draw=AppViolet,thick,fill=AppLightViolet,rounded corners=4pt,
+                minimum width=5cm,minimum height=1.4cm,font=\small,align=center},
+  impl/.style={draw=AppBlue,thick,fill=AppLightBlue,rounded corners=4pt,
+               minimum width=3.1cm,minimum height=1.1cm,font=\footnotesize,align=center},
+  arr/.style={->,>=stealth,thick},
+  iarr/.style={->,>=open triangle 60,thick}
+]
+% Interface
+\node[iface] (iface) at (0, 0) {
+  \textbf{\texttt{<<interface>>}}\\
+  \textbf{AIProvider}\\
+  \footnotesize\texttt{analyzeDocument()}\quad\texttt{generate()}
+};
+
+% Implémentations
+\node[impl] (groq)   at (-5.4,-3) {\textbf{GroqProvider}\\\footnotesize Groq API\\(Llama 3.3 70B)};
+\node[impl] (gemini) at (-1.8,-3) {\textbf{GeminiProvider}\\\footnotesize Google Gemini\\(Flash)};
+\node[impl] (ollama) at ( 1.8,-3) {\textbf{OllamaProvider}\\\footnotesize Llama local\\(offline)};
+\node[impl] (openai) at ( 5.4,-3) {\textbf{OpenAIProvider}\\\footnotesize OpenAI\\(GPT-4o-mini)};
+
+% Flèches d'implémentation
+\draw[iarr] (groq)   -- (iface);
+\draw[iarr] (gemini) -- (iface);
+\draw[iarr] (ollama) -- (iface);
+\draw[iarr] (openai) -- (iface);
+
+% Factory
+\node[draw=AppGreen,thick,fill=AppGreen!10,rounded corners=4pt,
+      minimum width=4cm,minimum height=1cm,font=\small,align=center]
+      (factory) at (0,-5.5) {\textbf{getAIProvider()}\\\footnotesize Lit \texttt{AI\_PROVIDER} dans \texttt{.env}};
+\draw[arr,AppGreen] (factory) -- (iface);
+
+\end{tikzpicture}
+\caption{Couche IA — Patron de conception Strategy}
+\label{fig:ia-strategy}
+\end{figure}
+
+Pour changer de fournisseur IA, il suffit de modifier une seule ligne dans le fichier
+de configuration (\code{.env}), en renseignant la variable \code{AI\_PROVIDER} avec le
+nom du fournisseur souhaité (\code{groq}, \code{gemini}, \code{ollama} ou \code{openai}),
+sans toucher au reste du code.
+
+\subsection{Pipeline d'analyse documentaire}
+
+Quand un document est uploadé, voici ce qui se passe automatiquement :
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  pipenode/.style={draw=AppBlue,rounded corners=5pt,fill=AppLightBlue,
+               minimum width=2.8cm,minimum height=1.0cm,
+               font=\footnotesize,align=center},
+  dbnode/.style={draw=AppGreen,rounded corners=5pt,fill=AppGreen!10,
+               minimum width=2.8cm,minimum height=1.0cm,
+               font=\footnotesize,align=center},
+  arr/.style={->,>=stealth,thick,color=AppSlate}
+]
+% ── Ligne du haut (gauche → droite) ──────────────────
+\node[pipenode] (up) at (0,0)    {Upload\\du fichier};
+\node[pipenode] (ex) at (3.2,0)  {Extraction\\du texte\\(pdf-parse)};
+\node[pipenode] (pr) at (6.4,0)  {Construction\\du prompt};
+\node[pipenode] (ai) at (9.6,0)  {Appel\\API IA};
+
+\draw[arr] (up) -- (ex);
+\draw[arr] (ex) -- (pr);
+\draw[arr] (pr) -- (ai);
+
+% ── Virage ────────────────────────────────────────────
+\draw[arr] (ai.south) -- ++(0,-0.9) -| (9.6,-1.8);
+
+% ── Ligne du bas (droite → gauche) ───────────────────
+\node[pipenode] (pa) at (9.6,-2.5) {Parsing\\JSON};
+\node[dbnode]   (sv) at (6.4,-2.5) {Sauvegarde\\en base\\(AiAnalysis)};
+\node[pipenode] (af) at (3.2,-2.5) {Affichage\\dans l'UI};
+
+\draw[arr] (pa) -- (sv);
+\draw[arr] (sv) -- (af);
+
+\end{tikzpicture}
+\caption{Pipeline d'analyse documentaire par IA}
+\label{fig:pipeline-ia}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Diagrammes de séquence}
+% ------------------------------------------------------------------
+
+\subsection{Authentification}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  participant/.style={draw=AppBlue!70,fill=AppBlue,text=white,rounded corners=3pt,
+              minimum width=2.9cm,minimum height=0.72cm,
+              font=\footnotesize\bfseries,align=center},
+  lifeline/.style={draw=AppSlate!35,dash pattern=on 2pt off 2pt,line width=0.5pt},
+  activ/.style={draw=AppBlue!55,fill=AppBlue!18,line width=0.5pt},
+  msg/.style={->,AppSlate,font=\scriptsize,line width=0.7pt},
+  ret/.style={->,dashed,AppViolet!70,font=\scriptsize\itshape,line width=0.6pt},
+  selfb/.style={->,AppSlate,line width=0.7pt},
+  note/.style={draw=AppSlate!35,fill=AppSlate!6,rounded corners=2pt,
+               font=\scriptsize,align=left,inner sep=4pt}
+]
+% Participants
+\node[participant] (user)  at (0,0)  {Utilisateur};
+\node[participant] (front) at (4,0)  {React (Frontend)};
+\node[participant] (api)   at (8,0)  {API Express};
+\node[participant] (db)    at (12,0) {Base de données};
+% Lignes de vie
+\foreach \x in {0,4,8,12} \draw[lifeline] (\x,-0.42) -- (\x,-8.7);
+% Barres d'activation
+\draw[activ] (-0.12,-1.2) rectangle (0.12,-7.8);
+\draw[activ] ( 3.88,-1.2) rectangle (4.12,-7.9);
+\draw[activ] ( 7.88,-2.0) rectangle (8.12,-6.1);
+\draw[activ] (11.88,-2.8) rectangle (12.12,-3.6);
+% Messages
+\draw[msg] (0.12,-1.2) -- (3.88,-1.2) node[midway,above] {Saisit email + mot de passe};
+\draw[msg] (4.12,-2.0) -- (7.88,-2.0) node[midway,above] {POST /api/auth/login};
+\draw[msg] (8.12,-2.8) -- (11.88,-2.8) node[midway,above] {findUnique(email)};
+\draw[ret] (11.88,-3.6) -- (8.12,-3.6) node[midway,above] {user + passwordHash};
+% Traitement interne API
+\draw[selfb] (8.12,-4.3) -- (8.75,-4.3) -- (8.75,-4.9) -- (8.12,-4.9);
+\node[note,right] at (8.9,-4.6) {bcrypt.compare(pwd, hash)\\ jwt.sign(userId, role)};
+\draw[ret] (7.88,-6.1) -- (4.12,-6.1) node[midway,above] {\{token, user\}};
+% Traitement interne Front
+\draw[selfb] (4.12,-6.8) -- (4.75,-6.8) -- (4.75,-7.4) -- (4.12,-7.4);
+\node[note,right] at (4.9,-7.1) {localStorage.setItem('token')};
+\draw[ret] (3.88,-7.8) -- (0.12,-7.8) node[midway,above] {Redirige vers /dashboard};
+\end{tikzpicture}
+\caption{Diagramme de séquence — Authentification}
+\label{fig:seq-auth}
+\end{figure}
+
+\subsection{Transfert d'une tâche entre collaborateurs}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  participant/.style={draw=AppBlue!70,fill=AppBlue,text=white,rounded corners=3pt,
+              minimum width=3.0cm,minimum height=0.72cm,
+              font=\footnotesize\bfseries,align=center},
+  lifeline/.style={draw=AppSlate!35,dash pattern=on 2pt off 2pt,line width=0.5pt},
+  activ/.style={draw=AppBlue!55,fill=AppBlue!18,line width=0.5pt},
+  msg/.style={->,AppSlate,font=\scriptsize,line width=0.7pt},
+  ret/.style={->,dashed,AppViolet!70,font=\scriptsize\itshape,line width=0.6pt},
+  selfb/.style={->,AppSlate,line width=0.7pt},
+  note/.style={draw=AppSlate!35,fill=AppSlate!6,rounded corners=2pt,
+               font=\scriptsize,align=left,inner sep=4pt}
+]
+\node[participant] (emp)   at (0,0)  {Employé A};
+\node[participant] (front) at (4,0)  {React};
+\node[participant] (api)   at (8,0)  {API Express};
+\node[participant] (db)    at (12,0) {Base de données};
+% Lignes de vie
+\foreach \x in {0,4,8,12} \draw[lifeline] (\x,-0.42) -- (\x,-10.2);
+% Barres d'activation
+\draw[activ] (-0.12,-1.2) rectangle (0.12,-9.4);
+\draw[activ] ( 3.88,-1.2) rectangle (4.12,-8.6);
+\draw[activ] ( 7.88,-3.0) rectangle (8.12,-8.6);
+\draw[activ] (11.88,-3.8) rectangle (12.12,-7.8);
+% Messages
+\draw[msg] (0.12,-1.2) -- (3.88,-1.2) node[midway,above] {Clique sur « Transférer »};
+\draw[selfb] (4.12,-2.0) -- (4.75,-2.0) -- (4.75,-2.6) -- (4.12,-2.6);
+\node[note,right] at (4.9,-2.3) {Choisit le destinataire + note};
+\draw[msg] (4.12,-3.0) -- (7.88,-3.0) node[midway,above] {POST /api/tasks/:id/transfer};
+\draw[msg] (8.12,-3.8) -- (11.88,-3.8) node[midway,above] {Vérifie l'appartenance à A};
+\draw[ret] (11.88,-4.6) -- (8.12,-4.6) node[midway,above] {OK};
+\draw[msg] (8.12,-5.4) -- (11.88,-5.4) node[midway,above] {UPDATE task (assigneeId = B)};
+\draw[msg] (8.12,-6.2) -- (11.88,-6.2) node[midway,above] {CREATE TaskTransfer (note)};
+\draw[msg] (8.12,-7.0) -- (11.88,-7.0) node[midway,above] {CREATE Notification pour B};
+\draw[ret] (11.88,-7.8) -- (8.12,-7.8) node[midway,above] {Succès};
+\draw[ret] (7.88,-8.6) -- (4.12,-8.6) node[midway,above] {Tâche transférée};
+\draw[ret] (3.88,-9.4) -- (0.12,-9.4) node[midway,above] {Affiche confirmation};
+\end{tikzpicture}
+\caption{Diagramme de séquence — Transfert d'une tâche}
+\label{fig:seq-transfert}
+\end{figure}
+
+\subsection{Upload et analyse IA d'un document}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  participant/.style={draw=AppBlue!70,fill=AppBlue,text=white,rounded corners=3pt,
+              minimum width=2.9cm,minimum height=0.72cm,
+              font=\footnotesize\bfseries,align=center},
+  iparticipant/.style={participant,draw=AppViolet!70,fill=AppViolet},
+  lifeline/.style={draw=AppSlate!35,dash pattern=on 2pt off 2pt,line width=0.5pt},
+  activ/.style={draw=AppBlue!55,fill=AppBlue!18,line width=0.5pt},
+  iactiv/.style={draw=AppViolet!60,fill=AppViolet!18,line width=0.5pt},
+  msg/.style={->,AppSlate,font=\scriptsize,line width=0.7pt},
+  ret/.style={->,dashed,AppViolet!70,font=\scriptsize\itshape,line width=0.6pt},
+  amsg/.style={->,AppViolet,font=\scriptsize,line width=0.7pt},
+  inote/.style={draw=AppViolet!45,fill=AppLightViolet,rounded corners=2pt,
+                font=\scriptsize,align=left,inner sep=4pt,text=AppSlate}
+]
+\node[participant]  (user)  at (0,0)    {Utilisateur};
+\node[participant]  (front) at (3.5,0)  {React};
+\node[participant]  (api)   at (7,0)    {API Express};
+\node[participant]  (db)    at (10.5,0) {PostgreSQL};
+\node[iparticipant] (ia)    at (7,-6.9) {Service IA};
+% Lignes de vie
+\foreach \x in {0,3.5,7,10.5} \draw[lifeline] (\x,-0.42) -- (\x,-12.0);
+% Barres d'activation (phase synchrone)
+\draw[activ] (-0.12,-1.2) rectangle (0.12,-5.2);
+\draw[activ] ( 3.38,-1.2) rectangle (3.62,-5.2);
+\draw[activ] ( 6.88,-2.0) rectangle (7.12,-4.4);
+\draw[activ] (10.38,-2.8) rectangle (10.62,-3.6);
+% Phase synchrone
+\draw[msg] (0.12,-1.2) -- (3.38,-1.2) node[midway,above] {Sélectionne un fichier PDF};
+\draw[msg] (3.62,-2.0) -- (6.88,-2.0) node[midway,above] {POST /api/documents (multipart)};
+\draw[msg] (7.12,-2.8) -- (10.38,-2.8) node[midway,above] {INSERT Document};
+\draw[ret] (10.38,-3.6) -- (7.12,-3.6) node[midway,above] {document.id};
+\draw[ret] (6.88,-4.4) -- (3.62,-4.4) node[midway,above] {201 Created};
+\draw[ret] (3.38,-5.2) -- (0.12,-5.2) node[midway,above] {Affiche le document};
+% Bannière asynchrone
+\node[font=\footnotesize\bfseries,text=AppViolet,fill=white,inner sep=2pt]
+  at (7,-5.95) {Traitement asynchrone (fire \& forget)};
+% Activation violette du Service IA
+\draw[iactiv] (6.88,-7.3) rectangle (7.12,-11.8);
+\draw[activ]  (10.38,-11.2) rectangle (10.62,-11.8);
+% Auto-traitements du Service IA
+\draw[amsg] (7.12,-7.9) -- (7.7,-7.9) -- (7.7,-8.3) -- (7.12,-8.3);
+\node[inote,right] at (7.85,-8.1) {Extrait le texte (pdf-parse)};
+\draw[amsg] (7.12,-9.0) -- (7.7,-9.0) -- (7.7,-9.4) -- (7.12,-9.4);
+\node[inote,right] at (7.85,-9.2) {Envoie le texte à l'IA};
+\draw[ret] (7.12,-10.1) -- (7.7,-10.1) -- (7.7,-10.5) -- (7.12,-10.5);
+\node[inote,right] at (7.85,-10.3) {Résumé + catégorie + champs};
+\draw[amsg] (7.12,-11.2) -- (10.38,-11.2) node[midway,above] {INSERT AiAnalysis};
+\draw[ret] (10.38,-11.8) -- (7.12,-11.8) node[midway,above] {OK};
+\end{tikzpicture}
+\caption{Diagramme de séquence — Upload et analyse IA (asynchrone)}
+\label{fig:seq-upload-ia}
+\end{figure}
+
+\subsection{Diagramme d'activité : validation d'une demande de congé}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  start/.style={draw=AppSlate,fill=AppSlate,circle,minimum size=0.5cm},
+  end/.style={draw=AppSlate,fill=white,circle,minimum size=0.5cm,
+              double,double distance=2pt},
+  act/.style={draw=AppBlue,fill=AppLightBlue,rounded corners=4pt,
+              minimum width=4cm,minimum height=0.8cm,font=\footnotesize,align=center},
+  dec/.style={draw=AppViolet,fill=AppLightViolet,diamond,aspect=2,
+              minimum width=3.5cm,font=\footnotesize,align=center},
+  arr/.style={->,>=stealth,thick,AppSlate}
+]
+\node[start]  (s)  at (0,0) {};
+\node[act]    (a1) at (0,-1.5) {Employé soumet\\une demande de congé};
+\node[act]    (a2) at (0,-3.0) {Système crée la demande\\avec statut EN\_ATTENTE};
+\node[act]    (a3) at (0,-4.5) {RH/Manager reçoit\\une notification};
+\node[dec]    (d1) at (0,-6.2) {Décision RH ?};
+\node[act]    (a4) at (-3.5,-8.0) {Statut → APPROUVÉ\\Notification à l'employé};
+\node[act]    (a5) at ( 3.5,-8.0) {Statut → REFUSÉ\\Notification à l'employé};
+\node[act]    (a6) at (0,-10.0)  {Mise à jour du solde\\de congés};
+\node[end]    (e)  at (0,-11.5) {};
+
+\draw[arr] (s)  -- (a1);
+\draw[arr] (a1) -- (a2);
+\draw[arr] (a2) -- (a3);
+\draw[arr] (a3) -- (d1);
+\draw[arr] (d1) -- node[left,font=\footnotesize] {Approuver} (a4);
+\draw[arr] (d1) -- node[right,font=\footnotesize] {Refuser} (a5);
+\draw[arr] (a4) -- (a6);
+\draw[arr] (a5) -- (a6);
+\draw[arr] (a6) -- (e);
+\end{tikzpicture}
+\caption{Diagramme d'activité — Validation d'une demande de congé}
+\label{fig:activity-conge}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Modèle de données}
+% ------------------------------------------------------------------
+
+\subsection{Présentation}
+
+La base de données comporte \textbf{32 entités} (tables). Elles sont regroupées ici en
+cinq domaines fonctionnels pour plus de clarté.
+
+\subsection{Domaine : Authentification et accès (RBAC)}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  entity/.style={
+    rectangle split, rectangle split parts=2,
+    draw=AppBlue!55, line width=0.9pt, rounded corners=4pt,
+    rectangle split part fill={AppBlue, white},
+    inner xsep=10pt, inner ysep=6pt,
+    text=AppSlate, font=\footnotesize, align=left,
+    text width=4.3cm,
+  },
+  rel/.style={draw=AppSlate!70, line width=0.9pt},
+  card/.style={font=\scriptsize\bfseries, text=AppSlate,
+               fill=white, inner sep=2.5pt, rounded corners=2pt,
+               draw=AppBlue!30, line width=0.4pt},
+]
+% Role
+\node[entity] (role) at (0,0) {%
+  \nodepart{one}\hfil\textcolor{white}{\small\bfseries Role}\hfil
+  \nodepart{two}%
+  \underline{id} : Int \quad\textcolor{AppViolet}{\scriptsize(PK)}\\[1pt]
+  name : RoleName\\[1pt]
+  {\scriptsize\itshape ADMIN | RH | MANAGER | EMPLOYE}
+};
+% User
+\node[entity] (user) at (8.2,0) {%
+  \nodepart{one}\hfil\textcolor{white}{\small\bfseries User}\hfil
+  \nodepart{two}%
+  \underline{id} : String (cuid) \quad\textcolor{AppViolet}{\scriptsize(PK)}\\[1pt]
+  email : String \textcolor{AppBlue!70}{\scriptsize(unique)}\\[1pt]
+  passwordHash : String\\[1pt]
+  fullName : String\\[1pt]
+  isActive : Boolean\\[1pt]
+  roleId : Int \quad\textcolor{AppGreen!75!black}{\scriptsize(FK)}\\[1pt]
+  createdAt : DateTime
+};
+\draw[rel] (role.east) -- (user.west);
+\node[card] at ($(role.east)!0.5!(user.west)$) {1 \textemdash\ N};
+\end{tikzpicture}
+\caption{Modèle de données — Authentification}
+\label{fig:mcd-auth}
+\end{figure}
+
+\subsection{Domaine : GED et analyse IA}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  entity/.style={
+    rectangle split, rectangle split parts=2,
+    draw=AppBlue!55, line width=0.9pt, rounded corners=4pt,
+    rectangle split part fill={AppBlue, white},
+    inner xsep=9pt, inner ysep=6pt,
+    text=AppSlate, font=\scriptsize, align=left,
+    text width=3.5cm,
+  },
+  aient/.style={entity, draw=AppViolet!60,
+    rectangle split part fill={AppViolet, white}},
+  rel/.style={draw=AppSlate!70, line width=0.9pt},
+  card/.style={font=\tiny\bfseries, text=AppSlate,
+               fill=white, inner sep=2pt, rounded corners=2pt,
+               draw=AppBlue!30, line width=0.4pt},
+]
+% ── Entité centrale ───────────────────────────────────
+\node[entity] (doc) at (0,0) {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries Document}\hfil
+  \nodepart{two}%
+  \underline{id} \textcolor{AppViolet}{(PK)}, title, description\\[1pt]
+  filename, originalName\\[1pt]
+  mimeType, size\\[1pt]
+  categoryId \textcolor{AppGreen!75!black}{(FK)}\\[1pt]
+  uploadedById \textcolor{AppGreen!75!black}{(FK)}\\[1pt]
+  visibility, isArchived
+};
+% ── Entités liées ─────────────────────────────────────
+\node[entity] (cat) at (-5.4,-4.3) {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries Category}\hfil
+  \nodepart{two}\underline{id} \textcolor{AppViolet}{(PK)}, name, color};
+\node[entity] (tag) at (0,-4.6)  {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries Tag}\hfil
+  \nodepart{two}\underline{id} \textcolor{AppViolet}{(PK)}, name, color};
+\node[aient] (ai)  at (5.4,-4.3)  {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries AiAnalysis}\hfil
+  \nodepart{two}%
+  \underline{id} \textcolor{AppViolet}{(PK)}, provider\\[1pt]
+  summary, category\\[1pt]
+  extractedFields (JSON)\\[1pt]
+  confidence};
+\node[entity] (ver) at (-5.4, 4.0) {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries DocumentVersion}\hfil
+  \nodepart{two}%
+  \underline{id} \textcolor{AppViolet}{(PK)}, versionNumber\\[1pt]
+  filename, size};
+\node[entity] (perm) at (5.4, 4.0) {%
+  \nodepart{one}\hfil\textcolor{white}{\footnotesize\bfseries DocumentPermission}\hfil
+  \nodepart{two}%
+  \underline{id} \textcolor{AppViolet}{(PK)}, type, value\\[1pt]
+  {\itshape ROLE | USER | DEPT}};
+
+% ── Relations + cardinalités ──────────────────────────
+\draw[rel] (doc) -- (cat)  node[card,pos=0.5] {N \textemdash\ 1};
+\draw[rel] (doc) -- (tag)  node[card,pos=0.5] {N \textemdash\ M};
+\draw[rel] (doc) -- (ai)   node[card,pos=0.5] {1 \textemdash\ 1};
+\draw[rel] (doc) -- (ver)  node[card,pos=0.5] {1 \textemdash\ N};
+\draw[rel] (doc) -- (perm) node[card,pos=0.5] {1 \textemdash\ N};
+\end{tikzpicture}
+\caption{Modèle de données — GED et Analyse IA}
+\label{fig:mcd-ged}
+\end{figure}
+
+\subsection{Domaine : Tâches, projets et transferts}
+
+Les entités clés de ce domaine sont décrites dans le tableau~\ref{tab:mcd-taches}.
+
+\begin{table}[H]
+\centering
+\caption{Entités du domaine Tâches et Projets}
+\label{tab:mcd-taches}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!35}{white}
+\begin{tabularx}{\textwidth}{L{3.5cm} X}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Entité} & \thead{Attributs principaux et rôle} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  \textbf{Project}
+    & id, name, description, status, color, dueDate, managerId.
+      Un projet regroupe des tâches et des membres. \\[3pt]
+  \textbf{Task}
+    & id, title, status (TODO/IN\_PROGRESS/REVIEW/DONE),
+      priority (LOW/MEDIUM/HIGH/URGENT), dueDate,
+      projectId, assigneeId. Unité de travail centrale. \\[3pt]
+  \textbf{TaskTransfer}
+    & id, taskId, fromUserId, toUserId, note, createdAt.
+      Historique de chaque transfert de tâche. \\[3pt]
+  \textbf{TaskSubmission}
+    & id, taskId, userId, comment, progressPct, hoursSpent, status.
+      L'employé soumet son travail pour validation. \\[3pt]
+  \textbf{SubmissionReview}
+    & id, submissionId, reviewerId, decision, comment.
+      Décision du manager sur le travail soumis. \\[3pt]
+  \textbf{Comment}
+    & id, content, taskId, authorId. Discussion sur une tâche. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+\subsection{Domaine : Ressources Humaines}
+
+\begin{table}[H]
+\centering
+\caption{Entités du domaine Ressources Humaines}
+\label{tab:mcd-rh}
+{\arrayrulecolor{AppGreen!40}
+\rowcolors{2}{AppGreen!8}{white}
+\begin{tabularx}{\textwidth}{L{3.5cm} X}
+  \toprule
+  \rowcolor{AppGreen!70}
+  \thead{Entité} & \thead{Attributs principaux} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppGreen!40}
+  \textbf{Employee}
+    & id, userId (FK), departmentId (FK), managerId (FK), position,
+      phone, birthDate, hireDate. \\[3pt]
+  \textbf{Department}
+    & id, name. Regroupe les employés par service. \\[3pt]
+  \textbf{Contract}
+    & id, employeeId (FK), type (CDI/CDD/STAGE), startDate,
+      endDate, salary, isActive. \\[3pt]
+  \textbf{LeaveRequest}
+    & id, employeeId (FK), type, startDate, endDate, reason,
+      status (EN\_ATTENTE/APPROUVE/REFUSE). \\[3pt]
+  \textbf{Attendance}
+    & id, employeeId (FK), date, checkIn, checkOut,
+      status (PRESENT/ABSENT/RETARD/DEMI\_JOURNEE). \\[3pt]
+  \textbf{SupervisionRequest}
+    & id, requesterId (FK→User), employeeId (FK→Employee),
+      status (PENDING/APPROVED/REJECTED), note, reviewNote,
+      reviewedById (FK). Workflow de rattachement d'un employé à une équipe. \\[3pt]
+  \textbf{WellnessResponse}
+    & id, userId (FK), score (1--10), comment, week (Date).
+      Évaluation hebdomadaire du bien-être d'un collaborateur. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+\subsection{Domaine : Tâches avancées et livrables}
+
+\begin{table}[H]
+\centering
+\caption{Entités complémentaires — Livrables et Notifications}
+\label{tab:mcd-extras}
+{\arrayrulecolor{AppViolet!40}
+\rowcolors{2}{AppLightViolet!60}{white}
+\begin{tabularx}{\textwidth}{L{3.5cm} X}
+  \toprule
+  \rowcolor{AppViolet}
+  \thead{Entité} & \thead{Attributs principaux et rôle} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppViolet!40}
+  \textbf{Deliverable}
+    & id, projectId (FK), title, category, description, filename,
+      mimeType, size, uploadedById (FK). Fichier livrable rattaché à un projet. \\[3pt]
+  \textbf{Notification}
+    & id, userId (FK), type, title, message, isRead, link, createdAt.
+      Alertes système envoyées automatiquement (congé validé, tâche transférée,
+      contrat expirant, réunion créée, etc.). \\[3pt]
+  \textbf{ChatConversation}
+    & id, title, isGroup, createdAt.
+      Regroupe les participants et les messages d'une discussion. \\[3pt]
+  \textbf{ChatMessage}
+    & id, conversationId (FK), senderId (FK), content, isRead, createdAt.
+      Message individuel dans une conversation. \\[3pt]
+  \textbf{AiConversation}
+    & id, userId (FK), title, createdAt.
+      Session de discussion avec l'assistant IA contextuel. \\[3pt]
+  \textbf{AiMessage}
+    & id, conversationId (FK), role (user/assistant), content, createdAt.
+      Message échangé avec le chatbot IA. \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Conception de la sécurité}
+% ------------------------------------------------------------------
+
+\subsection{Authentification par JWT}
+
+L'authentification utilise des \textbf{JSON Web Tokens (JWT)}, un standard ouvert (RFC~7519).
+Quand l'utilisateur se connecte, le serveur génère un token signé qui contient l'identifiant
+et le rôle de l'utilisateur. Ce token est ensuite envoyé dans chaque requête dans l'en-tête HTTP.
+Les mesures de sécurité retenues s'appuient sur les recommandations de l'OWASP.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  pipenode/.style={draw=AppBlue,fill=AppLightBlue,rounded corners=4pt,
+               minimum width=3.5cm,minimum height=1cm,
+               font=\footnotesize,align=center},
+  arr/.style={->,>=stealth,thick,AppSlate,font=\footnotesize}
+]
+\node[pipenode] (login)   at (0,0)   {Login\\(email + pwd)};
+\node[pipenode] (verify)  at (3.8,0) {Vérification\\bcrypt};
+\node[pipenode] (sign)    at (7.6,0) {Signature\\JWT (7 jours)};
+\node[pipenode] (store)   at (11.4,0){Stockage\\localStorage};
+\node[pipenode] (request) at (9.2,-2.5){Requête API\\(Authorization: Bearer)};
+\node[pipenode] (guard)   at (4.6,-2.5){Middleware\\authGuard\\(vérifie JWT)};
+\node[pipenode] (rbac)    at (0,-2.5)  {Contrôle RBAC\\(vérifie le rôle)};
+
+\draw[arr] (login) -- (verify);
+\draw[arr] (verify) -- (sign);
+\draw[arr] (sign) -- (store);
+\draw[arr] (store) -- ++(0,-1.0) -| (request.north);
+\draw[arr] (request.west) -- (guard.east);
+\draw[arr] (guard.west) -- (rbac.east);
+\end{tikzpicture}
+\caption{Flux d'authentification et contrôle d'accès}
+\label{fig:flux-jwt}
+\end{figure}
+
+\subsection{Matrice des permissions RBAC}
+
+\begin{table}[H]
+\centering
+\caption{Matrice des permissions par rôle}
+\label{tab:rbac}
+{\arrayrulecolor{AppBlue!30}
+\rowcolors{2}{AppLightBlue!30}{white}
+\begin{tabularx}{\textwidth}{X C{2cm} C{2cm} C{2cm} C{2cm}}
+  \toprule
+  \rowcolor{AppBlue}
+  \thead{Fonctionnalité} & \thead{Admin} & \thead{RH} & \thead{Manager} & \thead{Employé} \\
+  \arrayrulecolor{white}\midrule\arrayrulecolor{AppBlue!30}
+  Gérer les utilisateurs          & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} \\
+  Accéder à tous les documents    & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} \\
+  Uploader des documents          & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} \\
+  Créer des projets               & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Transférer une tâche            & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} \\
+  Valider une soumission          & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Générer des tâches par IA       & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Gérer les employés / contrats   & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} \\
+  Valider les congés              & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Gérer l'assiduité               & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} \\
+  Approuver demandes d'équipe     & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} \\
+  Demander une affectation        & \textcolor{red!60}{\ding{55}} & \textcolor{red!60}{\ding{55}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Accéder à Analytics             & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Générer des rapports IA         & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Bien-être — saisir son score    & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} \\
+  Bien-être — voir stats équipe   & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{red!60}{\ding{55}} \\
+  Accéder au chatbot IA           & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} & \textcolor{AppGreen}{\ding{51}} \\
+  \bottomrule
+\end{tabularx}}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Modules complémentaires}
+% ------------------------------------------------------------------
+
+En complément des modules principaux, l'application intègre neuf modules transversaux
+qui enrichissent la collaboration et l'intelligence opérationnelle au sein de l'entreprise.
+
+\subsection{Messagerie interne}
+
+Le module de messagerie repose sur un modèle de données simple :
+une \textbf{Conversation} regroupe plusieurs \textbf{Message}. Chaque conversation peut être
+directe (deux participants) ou de groupe. Les messages sont persistés en base et les
+non-lus sont comptabilisés par utilisateur pour afficher un badge dans la navigation.
+
+\subsection{Calendrier et réunions}
+
+Le modèle \textbf{CalendarEvent} / \textbf{Meeting} stocke les événements avec leurs
+dates, lieu, description et participants (relation many-to-many vers \textbf{User}).
+Lors de la création d'une réunion, une notification est automatiquement envoyée à chaque
+participant invité via le service de notifications existant.
+
+\subsection{Analytics}
+
+Le module Analytics expose un contrôleur dédié qui agrège les données de l'ensemble de
+la base (tâches par statut, documents par catégorie, présences par mois, congés par type)
+et les retourne sous forme structurée pour Recharts. Les données sont calculées en temps
+réel à chaque requête ; aucun stockage intermédiaire n'est nécessaire.
+
+\subsection{Organigramme}
+
+L'organigramme est construit à partir du champ \code{managerId} du modèle \textbf{Employee}.
+Le backend retourne la liste des employés avec leur manager via une requête Prisma récursive,
+et le frontend construit l'arbre hiérarchique dynamiquement. L'affichage est mis à jour
+dès qu'un changement de hiérarchie est enregistré.
+
+\subsection{Rapports IA en langage naturel}
+
+Ce module permet à l'utilisateur de formuler une question en français (\og bilan des tâches
+du mois\fg{}, \og employés absents cette semaine\fg{}) et de recevoir un rapport structuré
+généré par le LLM. Le backend injecte dans le prompt les données réelles extraites de la
+base (projets, tâches, RH, présences) afin que le rapport soit ancré dans les faits réels
+de l'entreprise. Le résultat est retourné sous forme JSON (titre, résumé, KPI, sections,
+conclusion) et affiché de façon structurée côté frontend.
+
+\subsection{Journal de travail}
+
+Le module Journal de travail repose sur les entités \textbf{TaskSubmission} et
+\textbf{SubmissionReview} déjà présentes dans le domaine des tâches. Chaque employé peut
+soumettre son travail sur une tâche assignée (avec un commentaire, un pourcentage
+d'avancement et des heures passées), et le manager peut y associer une décision
+(accepté ou révision demandée). Le journal agrège ces soumissions par utilisateur pour
+former un historique personnel. Un endpoint dédié génère, via le LLM, un rapport de
+performance individuel (hebdomadaire, mensuel ou par projet) à partir de ces entrées.
+
+\subsection{Gestion des équipes et supervision}
+
+Le module Équipes repose sur l'entité \textbf{SupervisionRequest} (voir modèle de données).
+Un manager peut soumettre une demande de rattachement pour un employé ; l'administrateur
+ou le responsable RH consulte la liste des demandes en attente et prend une décision
+(approbation ou refus avec note de réponse). L'approbation crée le lien hiérarchique
+(\code{managerId} de l'employé) et déclenche une notification automatique. L'interface
+Admin/RH offre également une affectation directe sans circuit de validation.
+
+\subsection{Widget Bien-être}
+
+Le widget bien-être permet à chaque employé d'évaluer chaque semaine son niveau
+de bien-être au travail sur une échelle de 1 à 10, avec un commentaire libre optionnel.
+Les données sont stockées dans l'entité \textbf{WellnessResponse} avec la semaine
+concernée pour éviter les doublons. Côté manager et administration, une vue agrégée
+affiche la moyenne de l'équipe et l'historique sous forme de courbe pour détecter
+les tendances négatives avant qu'elles n'affectent la productivité.
+
+\subsection{Génération de tâches par IA et livrables}
+
+Depuis le Kanban d'un projet, l'utilisateur peut décrire l'objectif du projet en
+langage naturel ; le backend envoie cette description au LLM qui retourne une liste
+structurée de tâches (titre, description, priorité, décalage en jours). L'utilisateur
+valide ou ajuste cette liste avant confirmation. Ce flux utilise le même \textbf{AIProvider}
+que l'analyse documentaire.
+
+Les \textbf{livrables} sont des fichiers associés à un projet (modèle \textbf{Deliverable}).
+Un membre de l'équipe peut déposer n'importe quel fichier (rapport, maquette, export)
+avec un titre et une catégorie libre. Les livrables sont accessibles à tous les membres
+du projet pour téléchargement, et sont distincts du module GED général.
+
+\subsection{Génération de contenu IA}
+
+Ce module offre un outil de rédaction assistée par l'IA, accessible depuis un espace
+dédié de l'application. L'utilisateur choisit un type de document (\textbf{compte-rendu
+de réunion}, \textbf{offre d'emploi}, \textbf{courrier professionnel}, \textbf{résumé
+de projet}, \textbf{rapport d'activité}) et renseigne quelques paramètres (objet, contexte,
+destinataire). Le backend construit un prompt structuré et l'envoie au service IA via
+\textbf{AIProvider} ; la réponse est retournée en Markdown et rendue dans l'interface.
+Le contenu généré peut être copié ou exporté en PDF. Ce module partage la même
+infrastructure IA que les autres fonctionnalités, sans entité dédiée en base de données.
+
+\needspace{6\baselineskip}
+\section*{Conclusion}
+
+Ce chapitre a présenté l'ensemble des décisions de conception : l'architecture trois tiers,
+la couche IA multi-fournisseurs avec le patron Strategy, les modèles de données couvrant
+tous les domaines de l'application, la matrice de sécurité RBAC à quatre rôles, et
+les dix-neuf interfaces fonctionnelles réparties en neuf modules complémentaires : messagerie,
+calendrier, analytics, organigramme, rapports IA en langage naturel, journal de travail,
+gestion des équipes avec supervision, widget bien-être, génération IA de tâches, livrables
+de projet et génération de contenu IA. Le chapitre suivant montre le résultat concret de
+tout ce travail à travers les interfaces réalisées et les tests de validation.
